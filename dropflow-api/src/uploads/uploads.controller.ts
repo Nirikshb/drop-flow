@@ -1,4 +1,4 @@
-import { Body, Controller, Param, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Param, ParseUUIDPipe, Post, UseGuards } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { CurrentProjectId } from '../common/decorators/current-project.decorator.js';
 import { ProjectKeyGuard } from '../common/guards/project-key.guard.js';
@@ -17,7 +17,7 @@ export class UploadsController {
   }
 
   @Post(':id/start')
-  async start(@CurrentProjectId() projectId: string, @Param('id') id: string) {
+  async start(@CurrentProjectId() projectId: string, @Param('id', new ParseUUIDPipe()) id: string) {
     await this.uploads.start(projectId, id);
     return { success: true };
   }
@@ -25,14 +25,14 @@ export class UploadsController {
   @Post(':id/complete')
   complete(
     @CurrentProjectId() projectId: string,
-    @Param('id') id: string,
+    @Param('id', new ParseUUIDPipe()) id: string,
     @Body() dto: CompleteUploadDto,
   ) {
     return this.uploads.complete(projectId, id, dto.checksum);
   }
 
   @Post(':id/fail')
-  async fail(@CurrentProjectId() projectId: string, @Param('id') id: string) {
+  async fail(@CurrentProjectId() projectId: string, @Param('id', new ParseUUIDPipe()) id: string) {
     await this.uploads.fail(projectId, id);
     return { success: true };
   }

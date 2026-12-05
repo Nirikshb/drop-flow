@@ -41,8 +41,16 @@ export class AssetsService {
   }
 
   async list(query: ListAssetsQuery) {
-    const limit = Math.min(Math.max(query.limit ?? 24, 1), 100);
-    const offset = Math.max(query.offset ?? 0, 0);
+    // Defensive: reject non-finite/fractional input even if a caller bypasses
+    // controller pipes. Preserve defaults + clamping (limit 1..100 def 24,
+    // offset >= 0 def 0) and take(limit + 1) behaviour.
+    const rawLimit = query.limit;
+    const rawOffset = query.offset;
+    const limit = Math.min(
+      Math.max(Number.isFinite(rawLimit) ? Math.trunc(rawLimit!) : 24, 1),
+      100,
+    );
+    const offset = Math.max(Number.isFinite(rawOffset) ? Math.trunc(rawOffset!) : 0, 0);
 
     const qb = this.assets.createQueryBuilder('asset')
       .where('asset.project_id = :projectId', { projectId: query.projectId })

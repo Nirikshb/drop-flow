@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Req, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Req, Res, UseGuards } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
@@ -96,7 +96,7 @@ export class AuthController {
 
   @Delete('sessions/:id')
   @UseGuards(SessionAuthGuard)
-  revokeSession(@CurrentUser() user: User, @Param('id') id: string) {
+  revokeSession(@CurrentUser() user: User, @Param('id', new ParseUUIDPipe()) id: string) {
     return this.auth.revokeSession(user.id, id);
   }
 

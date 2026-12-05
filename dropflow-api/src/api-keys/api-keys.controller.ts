@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Post, UseGuards } from '@nestjs/common';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import { SessionAuthGuard } from '../common/guards/session-auth.guard.js';
 import type { User } from '../users/user.entity.js';
@@ -14,7 +14,7 @@ export class ApiKeysController {
   @Post()
   async create(
     @CurrentUser() user: User,
-    @Param('id') projectId: string,
+    @Param('id', new ParseUUIDPipe()) projectId: string,
     @Body() dto: CreateApiKeyDto,
   ) {
     const { key, secret } = await this.keys.create(user.id, projectId, dto.name);
@@ -23,7 +23,7 @@ export class ApiKeysController {
   }
 
   @Get()
-  async list(@CurrentUser() user: User, @Param('id') projectId: string) {
+  async list(@CurrentUser() user: User, @Param('id', new ParseUUIDPipe()) projectId: string) {
     const keys = await this.keys.list(user.id, projectId);
     return keys.map(toKeyDto);
   }
@@ -31,8 +31,8 @@ export class ApiKeysController {
   @Delete(':keyId')
   async revoke(
     @CurrentUser() user: User,
-    @Param('id') projectId: string,
-    @Param('keyId') keyId: string,
+    @Param('id', new ParseUUIDPipe()) projectId: string,
+    @Param('keyId', new ParseUUIDPipe()) keyId: string,
   ) {
     await this.keys.revoke(user.id, projectId, keyId);
     return { success: true };
@@ -41,8 +41,8 @@ export class ApiKeysController {
   @Post(':keyId/rotate')
   async rotate(
     @CurrentUser() user: User,
-    @Param('id') projectId: string,
-    @Param('keyId') keyId: string,
+    @Param('id', new ParseUUIDPipe()) projectId: string,
+    @Param('keyId', new ParseUUIDPipe()) keyId: string,
     @Body() dto: CreateApiKeyDto,
   ) {
     const { key, secret } = await this.keys.rotate(user.id, projectId, keyId, dto.name);

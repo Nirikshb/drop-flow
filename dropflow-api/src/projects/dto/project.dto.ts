@@ -1,5 +1,5 @@
 import {
-  ArrayMaxSize, IsArray, IsIn, IsInt, IsOptional, IsString, Length, Matches, Max, Min,
+  ArrayMaxSize, IsArray, IsIn, IsInt, IsNotEmpty, IsOptional, IsString, IsUUID, Length, Matches, Max, Min,
 } from 'class-validator';
 import type { ProjectStatus } from '../project.entity.js';
 
@@ -9,6 +9,8 @@ export class CreateProjectDto {
   name!: string;
 
   @IsString()
+  @IsNotEmpty()
+  @IsUUID()
   organizationId!: string;
 }
 

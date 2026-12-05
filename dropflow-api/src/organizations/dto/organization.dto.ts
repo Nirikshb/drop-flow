@@ -1,4 +1,4 @@
-import { IsEmail, IsIn, IsOptional, IsString, Length, Matches } from 'class-validator';
+import { IsEmail, IsIn, IsNotEmpty, IsOptional, IsString, IsUUID, Length, Matches } from 'class-validator';
 
 export class CreateOrganizationDto {
   @IsString()
@@ -28,4 +28,11 @@ export class AddMemberDto {
 export class UpdateMemberDto {
   @IsIn(['admin', 'member'])
   role!: 'admin' | 'member';
+}
+
+export class TransferOwnershipDto {
+  @IsString()
+  @IsNotEmpty()
+  @IsUUID()
+  memberId!: string;
 }

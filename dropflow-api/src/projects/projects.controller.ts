@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, UseGuards } from '@nestjs/common';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import { SessionAuthGuard } from '../common/guards/session-auth.guard.js';
 import type { User } from '../users/user.entity.js';
@@ -22,17 +22,17 @@ export class ProjectsController {
   }
 
   @Get(':id')
-  async get(@CurrentUser() user: User, @Param('id') id: string) {
+  async get(@CurrentUser() user: User, @Param('id', new ParseUUIDPipe()) id: string) {
     return toProjectDto(await this.projects.getForUser(user.id, id));
   }
 
   @Patch(':id')
-  update(@CurrentUser() user: User, @Param('id') id: string, @Body() dto: UpdateProjectDto) {
+  update(@CurrentUser() user: User, @Param('id', new ParseUUIDPipe()) id: string, @Body() dto: UpdateProjectDto) {
     return this.projects.update(user.id, id, dto).then(toProjectDto);
   }
 
   @Delete(':id')
-  async remove(@CurrentUser() user: User, @Param('id') id: string) {
+  async remove(@CurrentUser() user: User, @Param('id', new ParseUUIDPipe()) id: string) {
     await this.projects.remove(user.id, id);
     return { success: true };
   }

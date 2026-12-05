@@ -1,4 +1,4 @@
-import { Controller, Delete, Get, Param, Query, Req, UseGuards } from '@nestjs/common';
+import { Controller, Delete, Get, Param, ParseIntPipe, ParseUUIDPipe, Query, Req, UseGuards } from '@nestjs/common';
 import { FlexibleAuthGuard } from '../common/guards/flexible-auth.guard.js';
 import type { AuthenticatedRequest } from '../common/decorators/current-user.decorator.js';
 import { Errors } from '../common/errors.js';
@@ -26,12 +26,12 @@ export class AssetsController {
   @Get()
   async list(
     @Req() request: AuthenticatedRequest,
-    @Query('projectId') projectId: string | undefined,
+    @Query('projectId', new ParseUUIDPipe({ optional: true })) projectId: string | undefined,
     @Query('search') search: string | undefined,
     @Query('mimeType') mimeType: string | undefined,
     @Query('sort') sort: 'newest' | 'oldest' | 'largest' | 'name' | undefined,
-    @Query('limit') limit: string | undefined,
-    @Query('offset') offset: string | undefined,
+    @Query('limit', new ParseIntPipe({ optional: true })) limit: number | undefined,
+    @Query('offset', new ParseIntPipe({ optional: true })) offset: number | undefined,
   ) {
     const resolved = await this.resolveProjectId(request, projectId);
     return this.assets.list({
@@ -39,16 +39,16 @@ export class AssetsController {
       search,
       mimeType,
       sort,
-      limit: limit ? Number(limit) : undefined,
-      offset: offset ? Number(offset) : undefined,
+      limit,
+      offset,
     });
   }
 
   @Get(':id')
   async get(
     @Req() request: AuthenticatedRequest,
-    @Query('projectId') projectId: string | undefined,
-    @Param('id') id: string,
+    @Query('projectId', new ParseUUIDPipe({ optional: true })) projectId: string | undefined,
+    @Param('id', new ParseUUIDPipe()) id: string,
   ) {
     const resolved = await this.resolveProjectId(request, projectId);
     return this.assets.get(resolved, id);
@@ -57,8 +57,8 @@ export class AssetsController {
   @Delete(':id')
   async remove(
     @Req() request: AuthenticatedRequest,
-    @Query('projectId') projectId: string | undefined,
-    @Param('id') id: string,
+    @Query('projectId', new ParseUUIDPipe({ optional: true })) projectId: string | undefined,
+    @Param('id', new ParseUUIDPipe()) id: string,
   ) {
     const resolved = await this.resolveProjectId(request, projectId);
     return this.assets.delete(resolved, id);

@@ -4,6 +4,7 @@ import {
   Delete,
   Get,
   Param,
+  ParseUUIDPipe,
   Patch,
   Post,
   UseGuards,
@@ -12,7 +13,7 @@ import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import { SessionAuthGuard } from '../common/guards/session-auth.guard.js';
 import type { User } from '../users/user.entity.js';
 import {
-  AddMemberDto, CreateOrganizationDto, UpdateMemberDto, UpdateOrganizationDto,
+  AddMemberDto, CreateOrganizationDto, TransferOwnershipDto, UpdateMemberDto, UpdateOrganizationDto,
 } from './dto/organization.dto.js';
 import { Organization } from './organization.entity.js';
 import { OrganizationMember, OrganizationRole } from './organization-member.entity.js';
@@ -40,7 +41,7 @@ export class OrganizationsController {
   }
 
   @Get(':id')
-  async get(@CurrentUser() user: User, @Param('id') id: string) {
+  async get(@CurrentUser() user: User, @Param('id', new ParseUUIDPipe()) id: string) {
     const organization = await this.organizations.getForUser(user.id, id);
     return toOrganizationDto(
       organization,
@@ -51,7 +52,7 @@ export class OrganizationsController {
   @Patch(':id')
   async update(
     @CurrentUser() user: User,
-    @Param('id') id: string,
+    @Param('id', new ParseUUIDPipe()) id: string,
     @Body() dto: UpdateOrganizationDto,
   ) {
     const organization = await this.organizations.update(user.id, id, dto.name);
@@ -62,7 +63,7 @@ export class OrganizationsController {
   }
 
   @Get(':id/members')
-  async listMembers(@CurrentUser() user: User, @Param('id') id: string) {
+  async listMembers(@CurrentUser() user: User, @Param('id', new ParseUUIDPipe()) id: string) {
     const members = await this.organizations.listMembers(user.id, id);
     return members.map(toMemberDto);
   }
@@ -70,7 +71,7 @@ export class OrganizationsController {
   @Post(':id/members')
   addMember(
     @CurrentUser() user: User,
-    @Param('id') id: string,
+    @Param('id', new ParseUUIDPipe()) id: string,
     @Body() dto: AddMemberDto,
   ) {
     return this.organizations.addMember(user.id, id, dto.email, dto.role).then(toMemberDto);
@@ -79,8 +80,8 @@ export class OrganizationsController {
   @Patch(':id/members/:memberId')
   updateMember(
     @CurrentUser() user: User,
-    @Param('id') id: string,
-    @Param('memberId') memberId: string,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Param('memberId', new ParseUUIDPipe()) memberId: string,
     @Body() dto: UpdateMemberDto,
   ) {
     return this.organizations.updateMemberRole(user.id, id, memberId, dto.role).then(() => ({
@@ -91,8 +92,8 @@ export class OrganizationsController {
   @Delete(':id/members/:memberId')
   async removeMember(
     @CurrentUser() user: User,
-    @Param('id') id: string,
-    @Param('memberId') memberId: string,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Param('memberId', new ParseUUIDPipe()) memberId: string,
   ) {
     await this.organizations.removeMember(user.id, id, memberId);
     return { success: true };
@@ -101,10 +102,10 @@ export class OrganizationsController {
   @Post(':id/ownership')
   async transfer(
     @CurrentUser() user: User,
-    @Param('id') id: string,
-    @Body() body: { memberId: string },
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() dto: TransferOwnershipDto,
   ) {
-    await this.organizations.transferOwnership(user.id, id, body.memberId);
+    await this.organizations.transferOwnership(user.id, id, dto.memberId);
     return { success: true };
   }
 }
