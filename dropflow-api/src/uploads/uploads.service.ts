@@ -1,4 +1,4 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, Repository } from 'typeorm';
 import { Asset } from '../assets/asset.entity.js';
@@ -13,7 +13,8 @@ import { randomToken } from '../common/utilities/crypto.js';
 import { Organization } from '../organizations/organization.entity.js';
 import { Project } from '../projects/project.entity.js';
 import { ProjectsService } from '../projects/projects.service.js';
-import { STORAGE_SERVICE, type StorageService } from '../storage/storage.interface.js';
+import { OrganizationStorageConnection } from '../storage-connections/organization-storage-connection.entity.js';
+import { StorageConnectionsService } from '../storage-connections/storage-connections.service.js';
 import { UsageEvent } from '../usage/usage-event.entity.js';
 import { PLAN_LIMITS, type Plan } from '../usage/plan-limits.js';
 import { UploadSession } from './upload-session.entity.js';
@@ -33,7 +34,7 @@ export class UploadsService {
     @InjectRepository(UsageEvent) private readonly usageEvents: Repository<UsageEvent>,
     private readonly projects: ProjectsService,
     private readonly dataSource: DataSource,
-    @Inject(STORAGE_SERVICE) private readonly storage: StorageService,
+    private readonly storageConnections: StorageConnectionsService,
   ) {}
 
   private async committedBytes(manager: EntityManager, organizationId: string): Promise<number> {
@@ -92,6 +93,12 @@ export class UploadsService {
     // Customer filenames are metadata only — never used as storage keys.
     const objectKey = `projects/${projectId}/${randomToken(18)}`;
 
+    // The connection is chosen once, at initialization, and recorded on the
+    // session. A later switch of the organization's active connection never
+    // changes where this upload goes.
+    const connection = await this.resolveUploadConnection(project.organizationId);
+    const storage = this.storageConnections.resolveStorage(connection);
+
     // The organization row is the quota ledger. Locking it serialises concurrent
     // uploads so two requests cannot both spend the last free byte.
     const session = await this.dataSource.transaction(async (manager) => {
@@ -115,6 +122,7 @@ export class UploadsService {
 
       const created = manager.create(UploadSession, {
         projectId,
+        storageConnectionId: connection.id,
         objectKey,
         expectedSize: String(dto.size),
         declaredMimeType: declaredType,
@@ -128,7 +136,7 @@ export class UploadsService {
     });
 
     try {
-      const signed = await this.storage.createSignedUploadUrl(
+      const signed = await storage.createSignedUploadUrl(
         objectKey, declaredType, SESSION_TTL_SECONDS, dto.size,
       );
       return {
@@ -173,9 +181,15 @@ export class UploadsService {
       throw Errors.uploadInvalid(`Upload session is ${initial.status}`);
     }
 
+    // The session pins the connection used at initialization; completion and
+    // later reads must use that same bucket, never the currently active one.
+    const storage = await this.storageConnections.resolveStorageForConnection(
+      initial.storageConnectionId,
+    );
+
     // A successful completion call is NOT proof the bytes arrived: verify the
     // object in storage before finalising anything.
-    const metadata = await this.storage.headObject(initial.objectKey);
+    const metadata = await storage.headObject(initial.objectKey);
     if (!metadata) {
       await this.discard(initial, 'failed');
       throw Errors.uploadInvalid('Uploaded object was not found in storage');
@@ -216,6 +230,7 @@ export class UploadsService {
 
       const created = await manager.save(manager.create(Asset, {
         projectId,
+        storageConnectionId: session.storageConnectionId,
         objectKey: session.objectKey,
         originalFilename: session.originalFilename,
         mimeType: actualType,
@@ -272,8 +287,15 @@ export class UploadsService {
         .take(limit)
         .getMany();
 
+      // Resolve every distinct connection once for the batch.
+      const storageByConnection = await this.storageConnections.resolveStorageForConnections(
+        rows.map((session) => session.storageConnectionId),
+      );
+
       for (const session of rows) {
-        await this.storage.deleteObject(session.objectKey);
+        const storage = storageByConnection.get(session.storageConnectionId);
+        if (!storage) throw Errors.storageConnectionUnavailable();
+        await storage.deleteObject(session.objectKey);
         session.status = 'expired';
       }
       if (rows.length > 0) await manager.save(rows);
@@ -288,7 +310,10 @@ export class UploadsService {
    */
   private async discard(session: UploadSession, status: 'failed' | 'expired'): Promise<void> {
     try {
-      await this.storage.deleteObject(session.objectKey);
+      const storage = await this.storageConnections.resolveStorageForConnection(
+        session.storageConnectionId,
+      );
+      await storage.deleteObject(session.objectKey);
     } catch (error) {
       this.logger.error(
         `Could not remove object for session ${session.id}; reaper will retry`,
@@ -299,8 +324,37 @@ export class UploadsService {
     await this.sessions.update({ id: session.id }, { status });
   }
 
+  /**
+   * Selects the connection for a new upload. Development deployments fall back
+   * to a deployment-managed connection so local flows keep working; production
+   * organizations must configure their own connection.
+   */
+  private async resolveUploadConnection(
+    organizationId: string,
+  ): Promise<OrganizationStorageConnection> {
+    let connection = await this.storageConnections.findActiveConnection(organizationId);
+    if (!connection) {
+      await this.storageConnections.ensureLegacyConnection(organizationId);
+      connection = await this.storageConnections.findActiveConnection(organizationId);
+    }
+    if (!connection) {
+      throw Errors.storageConnectionRequired(
+        'This organization has no active storage connection. Configure one in organization settings.',
+      );
+    }
+    if (connection.status !== 'connected') {
+      throw Errors.storageConnectionRequired(
+        'The active storage connection requires re-authentication. Test or replace its credentials in organization settings.',
+      );
+    }
+    return connection;
+  }
+
   private async toDto(asset: Asset) {
-    const signed = await this.storage.createSignedDownloadUrl(
+    const storage = await this.storageConnections.resolveStorageForConnection(
+      asset.storageConnectionId,
+    );
+    const signed = await storage.createSignedDownloadUrl(
       asset.objectKey,
       DOWNLOAD_URL_TTL_SECONDS,
       { responseContentType: asset.mimeType, downloadFilename: asset.originalFilename },

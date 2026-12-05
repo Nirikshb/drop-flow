@@ -1,8 +1,9 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, IsNull, Repository } from 'typeorm';
 import { Errors } from '../common/errors.js';
-import { STORAGE_SERVICE, type StorageService } from '../storage/storage.interface.js';
+import { StorageConnectionsService } from '../storage-connections/storage-connections.service.js';
+import type { StorageService } from '../storage/storage.interface.js';
 import { UsageEvent } from '../usage/usage-event.entity.js';
 import { toAssetDto } from './asset.dto.js';
 import { Asset } from './asset.entity.js';
@@ -25,13 +26,13 @@ export class AssetsService {
   constructor(
     @InjectRepository(Asset) private readonly assets: Repository<Asset>,
     @InjectRepository(UsageEvent) private readonly usageEvents: Repository<UsageEvent>,
-    @Inject(STORAGE_SERVICE) private readonly storage: StorageService,
+    private readonly storageConnections: StorageConnectionsService,
     private readonly dataSource: DataSource,
   ) {}
 
   /** Private buckets: every response carries a short-lived signed GET URL. */
-  private async toDto(asset: Asset) {
-    const signed = await this.storage.createSignedDownloadUrl(
+  private async toDto(asset: Asset, storage: StorageService) {
+    const signed = await storage.createSignedDownloadUrl(
       asset.objectKey,
       DOWNLOAD_URL_TTL_SECONDS,
       { responseContentType: asset.mimeType, downloadFilename: asset.originalFilename },
@@ -70,7 +71,18 @@ export class AssetsService {
     const rows = await qb.skip(offset).take(limit + 1).getMany();
     const hasMore = rows.length > limit;
     const data = rows.slice(0, limit);
-    const dtos = await Promise.all(data.map((asset) => this.toDto(asset)));
+
+    // One lookup for every connection referenced on this page. Each asset keeps
+    // using the bucket it was created in, even if the organization has since
+    // switched its active connection.
+    const storageByConnection = await this.storageConnections.resolveStorageForConnections(
+      data.map((asset) => asset.storageConnectionId),
+    );
+    const dtos = await Promise.all(data.map((asset) => {
+      const storage = storageByConnection.get(asset.storageConnectionId);
+      if (!storage) throw Errors.storageConnectionUnavailable();
+      return this.toDto(asset, storage);
+    }));
 
     return {
       data: dtos,
@@ -84,7 +96,10 @@ export class AssetsService {
       where: { id: assetId, projectId, deletedAt: IsNull() },
     });
     if (!asset || asset.deletedAt) throw Errors.notFound('Asset not found');
-    return this.toDto(asset);
+    const storage = await this.storageConnections.resolveStorageForConnection(
+      asset.storageConnectionId,
+    );
+    return this.toDto(asset, storage);
   }
 
   async delete(projectId: string, assetId: string): Promise<{ success: boolean }> {
@@ -111,7 +126,10 @@ export class AssetsService {
     // unavailable the object is logged for the operator but customer data is
     // never lost and the row stays soft-deleted — safe, recoverable behaviour.
     try {
-      await this.storage.deleteObject(asset.objectKey);
+      const storage = await this.storageConnections.resolveStorageForConnection(
+        asset.storageConnectionId,
+      );
+      await storage.deleteObject(asset.objectKey);
     } catch (error) {
       this.logger.error(`Failed to remove object ${asset.objectKey}`, String(error));
     }

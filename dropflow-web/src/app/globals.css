@@ -47,6 +47,39 @@
   --radius-3xl: calc(var(--radius) * 2.2);
 }
 
+/* ==========================================================================
+   Dropflow Home Page — Master spec design tokens
+   ("Master Engineering & Design Specification: DROPFLOW HOME PAGE (/)").
+   Spec palette used by the new `/` home page; app-specific, does not touch
+   the legacy shadcn/oklch tokens above.
+   ========================================================================== */
+@theme {
+  /* --- Spec palette: drafting canvas & touchpoints --------------------- */
+  --color-df-canvas: #FAFAFA;            /* Drafting canvas background        */
+  --color-df-card: #FFFFFF;              /* Elevated isometric planes         */
+  --color-df-tab: #F4F4F5;              /* Subtle header/tab surface         */
+  --color-df-dark: #09090B;             /* Dark surface (code, trust)        */
+  --color-df-dark-elevated: #18181B;    /* Elevated dark surface             */
+  --color-df-ink: #09090B;              /* Primary ink text                  */
+  --color-df-slate: #52525B;            /* Secondary slate text              */
+  --color-df-muted: #71717A;            /* Muted metadata                    */
+  --color-df-light-border: #E4E4E7;     /* Light border                      */
+  --color-df-dark-border: #27272A;      /* Dark border                       */
+  --color-df-cta: #18181B;              /* Primary CTA fill                  */
+  --color-df-cta-hover: #27272A;        /* CTA hover                         */
+  --color-df-accent: #059669;           /* Active storage / verified accent  */
+  --color-df-accent-alt: #34D399;       /* Storage accent on dark surfaces   */
+  --color-df-accent-fill: #ECFDF5;      /* Subtle storage fill               */
+  --color-df-accent-fill-dark: #064E3B; /* Dark storage fill                 */
+
+  /* --- Spec breakpoints (exact pixel thresholds; rem = 16px) --------- */
+  --breakpoint-phone: 48rem;    /* 768px — mobile top (max-width: 767px) */
+  --breakpoint-tablet: 48rem;   /* 768px — tablet start                  */
+  --breakpoint-laptop: 62rem;   /* 992px — compact laptop start          */
+  --breakpoint-wide: 64rem;     /* 1024px — standard laptop start        */
+  --breakpoint-desktop: 75rem;  /* 1200px — desktop start                */
+}
+
 :root {
   --background: oklch(0.995 0.002 260);
   --foreground: oklch(0.21 0.025 265);
@@ -143,6 +176,13 @@
       linear-gradient(to right, color-mix(in oklch, var(--border) 60%, transparent) 1px, transparent 1px),
       linear-gradient(to bottom, color-mix(in oklch, var(--border) 60%, transparent) 1px, transparent 1px);
     background-size: 56px 56px;
+  }
+  /* Razor-sharp 24px × 24px blueprint drafting grid (spec: Drafting Canvas). */
+  .blueprint-grid {
+    background-image:
+      linear-gradient(to right, rgba(9, 9, 11, 0.035) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(9, 9, 11, 0.035) 1px, transparent 1px);
+    background-size: 24px 24px;
   }
   .mask-fade-b {
     mask-image: linear-gradient(to bottom, black 55%, transparent 100%);

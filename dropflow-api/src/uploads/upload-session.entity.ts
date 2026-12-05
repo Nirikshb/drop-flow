@@ -9,6 +9,7 @@ import {
 } from 'typeorm';
 import { Asset } from '../assets/asset.entity.js';
 import { Project } from '../projects/project.entity.js';
+import { OrganizationStorageConnection } from '../storage-connections/organization-storage-connection.entity.js';
 
 export type UploadStatus = 'pending' | 'uploading' | 'completed' | 'failed' | 'expired' | 'deleted';
 
@@ -24,6 +25,15 @@ export class UploadSession {
   @ManyToOne(() => Project, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'project_id' })
   project!: Project;
+
+  /** The connection selected at initialization; never re-resolved on switch. */
+  @Index()
+  @Column({ name: 'storage_connection_id', type: 'uuid' })
+  storageConnectionId!: string;
+
+  @ManyToOne(() => OrganizationStorageConnection, { onDelete: 'RESTRICT' })
+  @JoinColumn({ name: 'storage_connection_id' })
+  storageConnection!: OrganizationStorageConnection;
 
   @Column({ name: 'asset_id', type: 'uuid', nullable: true, unique: true })
   assetId!: string | null;

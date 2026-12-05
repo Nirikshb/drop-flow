@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { AuthService } from './auth.service.js';
+import { UsersService } from '../users/users.service.js';
 import { AppError, Errors } from '../common/errors.js';
 import { sha256, signToken } from '../common/utilities/crypto.js';
 
@@ -139,5 +140,35 @@ describe('AuthService', () => {
 
     await service.updateProfile('user-1', { name: 'New Name' });
     expect(mail.sendVerificationEmail).not.toHaveBeenCalled();
+  });
+
+  it('K-01: maps request `name` to UsersService `fullName` and persists it', async () => {
+    // Real UsersService backed by a stubbed repository: no mock on
+    // `users.updateProfile`, so the AuthService→UsersService `name`→`fullName`
+    // mapping is actually exercised and the saved entity is asserted.
+    const persisted = makeUser({ id: 'user-1', email: 'same@example.com', fullName: 'Test User' });
+    const repo = {
+      findOne: vi.fn(async () => persisted),
+      save: vi.fn(async (user: unknown) => user),
+      update: vi.fn(async () => undefined),
+    };
+    const realUsers = new UsersService(repo as never);
+    const service = new AuthService(
+      realUsers,
+      { create: vi.fn(), revoke: vi.fn(), revokeAllForUser: vi.fn() } as never,
+      { create: vi.fn() } as never,
+      { sendVerificationEmail: vi.fn(async () => undefined), sendPasswordResetEmail: vi.fn(async () => undefined) } as never,
+      { getOrThrow: vi.fn(() => SECRET), get: vi.fn(() => SECRET) } as never,
+    );
+
+    const result = await service.updateProfile('user-1', { name: 'New Name' });
+
+    // Entity saved to Postgres has the updated fullName; nothing else changed.
+    expect(repo.save).toHaveBeenCalledTimes(1);
+    const saved = repo.save.mock.calls[0]?.[0] as { fullName: string; email: string };
+    expect(saved.fullName).toBe('New Name');
+    expect(saved.email).toBe('same@example.com');
+    // Public `name` in the response reflects the persisted `fullName`.
+    expect(result.name).toBe('New Name');
   });
 });

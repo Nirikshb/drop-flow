@@ -110,6 +110,15 @@ function LoginForm() {
     defaultValues: { email: "", password: "" },
   });
 
+  // `/login?expired=1` — the session-expired redirect from the API client.
+  React.useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("expired") === "1") {
+      toast.error("Your session expired. Please sign in again.");
+    }
+  }, []);
+
   async function onSubmit(values: LoginValues) {
     try {
       await authService.login({

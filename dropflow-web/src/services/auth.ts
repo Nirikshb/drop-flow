@@ -22,12 +22,25 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const body = (await response.json().catch(() => ({}))) as Record<string, unknown>;
   if (!response.ok) {
     throw new ApiError(
-      typeof body.message === "string" ? body.message : "Request failed",
+      parseErrorMessage(body.message),
       response.status,
       typeof body.code === "string" ? body.code : "unknown_error",
     );
   }
   return body as T;
+}
+
+/** Backend `message` is `string` or `string[]`; always produce a clean string. */
+function parseErrorMessage(message: unknown): string {
+  if (typeof message === "string") return message;
+  if (Array.isArray(message)) {
+    const parts = message
+      .filter((part): part is string => typeof part === "string")
+      .map((part) => part.trim())
+      .filter(Boolean);
+    if (parts.length > 0) return parts.join(", ");
+  }
+  return "Request failed";
 }
 
 export interface RegisterInput {

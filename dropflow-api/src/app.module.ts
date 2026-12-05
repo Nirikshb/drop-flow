@@ -14,6 +14,7 @@ import { DatabaseModule } from './database/database.module.js';
 import { HealthModule } from './health/health.module.js';
 import { OrganizationsModule } from './organizations/organizations.module.js';
 import { ProjectsModule } from './projects/projects.module.js';
+import { StorageConnectionsModule } from './storage-connections/storage-connections.module.js';
 import { StorageModule } from './storage/storage.module.js';
 import { UploadsModule } from './uploads/uploads.module.js';
 import { UsageModule } from './usage/usage.module.js';
@@ -33,6 +34,7 @@ const throttlerProvider: Provider = { provide: APP_GUARD, useClass: ThrottlerGua
     ProjectsModule,
     ApiKeysModule,
     StorageModule.register(),
+    StorageConnectionsModule,
     UploadsModule,
     AssetsModule,
     UsageModule,

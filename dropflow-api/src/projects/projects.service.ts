@@ -1,4 +1,4 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, IsNull, Repository } from 'typeorm';
 import { Asset } from '../assets/asset.entity.js';
@@ -7,7 +7,7 @@ import { baseMimeType, isWildcardMimePattern } from '../common/mime-policy.js';
 import { randomToken } from '../common/utilities/crypto.js';
 import { Organization } from '../organizations/organization.entity.js';
 import { OrganizationsService } from '../organizations/organizations.service.js';
-import { STORAGE_SERVICE, type StorageService } from '../storage/storage.interface.js';
+import { StorageConnectionsService } from '../storage-connections/storage-connections.service.js';
 import { PLAN_LIMITS, type Plan } from '../usage/plan-limits.js';
 import { UsageEvent } from '../usage/usage-event.entity.js';
 import { Project, ProjectStatus } from './project.entity.js';
@@ -21,7 +21,7 @@ export class ProjectsService {
     @InjectRepository(Asset) private readonly assets: Repository<Asset>,
     @InjectRepository(UsageEvent) private readonly usageEvents: Repository<UsageEvent>,
     private readonly organizations: OrganizationsService,
-    @Inject(STORAGE_SERVICE) private readonly storage: StorageService,
+    private readonly storageConnections: StorageConnectionsService,
   ) {}
 
   async create(userId: string, organizationId: string, name: string): Promise<Project> {
@@ -124,8 +124,15 @@ export class ProjectsService {
 
     const storedObjects = await this.assets.find({
       where: { projectId },
-      select: { id: true, objectKey: true },
+      select: { id: true, objectKey: true, storageConnectionId: true },
     });
+
+    // Resolve every bucket before deleting rows: a missing connection aborts
+    // the request while the database still describes the objects, instead of
+    // leaving bytes behind with no record of where they live.
+    const storageByConnection = await this.storageConnections.resolveStorageForConnections(
+      storedObjects.map((asset) => asset.storageConnectionId),
+    );
 
     try {
       await this.projects.manager.transaction(async (manager: EntityManager) => {
@@ -144,8 +151,10 @@ export class ProjectsService {
     }
 
     for (const asset of storedObjects) {
+      const storage = storageByConnection.get(asset.storageConnectionId);
+      if (!storage) continue;
       try {
-        await this.storage.deleteObject(asset.objectKey);
+        await storage.deleteObject(asset.objectKey);
       } catch (error) {
         this.logger.error(
           `Failed to remove object ${asset.objectKey} after project deletion`,

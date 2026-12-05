@@ -12,6 +12,9 @@ export type ErrorCode =
   | 'upload_expired'
   | 'upload_invalid'
   | 'storage_error'
+  | 'storage_connection_required'
+  | 'storage_connection_unavailable'
+  | 'storage_encryption_unavailable'
   | 'rate_limited'
   | 'internal_error';
 
@@ -50,4 +53,10 @@ export const Errors = {
     new AppError(message, HttpStatus.BAD_REQUEST, 'upload_invalid'),
   storage: (message: string) =>
     new AppError(message, HttpStatus.BAD_GATEWAY, 'storage_error'),
+  storageConnectionRequired: (message = 'This organization has no active storage connection') =>
+    new AppError(message, HttpStatus.CONFLICT, 'storage_connection_required'),
+  storageConnectionUnavailable: (message = 'The storage connection for this object is unavailable') =>
+    new AppError(message, HttpStatus.BAD_GATEWAY, 'storage_connection_unavailable'),
+  storageEncryptionUnavailable: (message = 'Storage credential encryption is not configured') =>
+    new AppError(message, HttpStatus.SERVICE_UNAVAILABLE, 'storage_encryption_unavailable'),
 };

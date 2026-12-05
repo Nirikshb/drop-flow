@@ -1,8 +1,10 @@
 import { DynamicModule, Global, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { CredentialCipherService } from './credential-cipher.service.js';
 import { LocalStorageController } from './local-storage.controller.js';
 import { LocalStorageService } from './local-storage.service.js';
 import { R2StorageService } from './r2-storage.service.js';
+import { StorageResolverService } from './storage-resolver.service.js';
 import { STORAGE_SERVICE, type StorageService } from './storage.interface.js';
 
 const R2_ENV_KEYS = [
@@ -40,6 +42,8 @@ export class StorageModule {
       controllers: useLocal ? [LocalStorageController] : [],
       providers: [
         LocalStorageService,
+        CredentialCipherService,
+        StorageResolverService,
         {
           provide: STORAGE_SERVICE,
           inject: [ConfigService, LocalStorageService],
@@ -53,7 +57,7 @@ export class StorageModule {
           },
         },
       ],
-      exports: [STORAGE_SERVICE, LocalStorageService],
+      exports: [STORAGE_SERVICE, LocalStorageService, CredentialCipherService, StorageResolverService],
     };
   }
 }

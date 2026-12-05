@@ -126,7 +126,12 @@ export class AuthService {
 
   async updateProfile(userId: string, input: { name?: string; email?: string }) {
     const before = await this.users.findById(userId);
-    const user = await this.users.updateProfile(userId, input).then(toUserDto);
+    const user = await this.users
+      .updateProfile(userId, {
+        ...(input.name !== undefined ? { fullName: input.name } : {}),
+        ...(input.email !== undefined ? { email: input.email } : {}),
+      })
+      .then(toUserDto);
 
     if (before && input.email && user.email !== before.email) {
       const token = signToken<VerificationPayload>(

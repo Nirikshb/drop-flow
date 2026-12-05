@@ -8,6 +8,7 @@ import {
   PrimaryGeneratedColumn,
 } from 'typeorm';
 import { Project } from '../projects/project.entity.js';
+import { OrganizationStorageConnection } from '../storage-connections/organization-storage-connection.entity.js';
 
 export type AssetStatus = 'pending' | 'uploading' | 'completed' | 'failed' | 'expired' | 'deleted';
 
@@ -23,6 +24,15 @@ export class Asset {
   @ManyToOne(() => Project, { onDelete: 'RESTRICT' })
   @JoinColumn({ name: 'project_id' })
   project!: Project;
+
+  /** Immutable after the object is created: the bucket that actually holds it. */
+  @Index()
+  @Column({ name: 'storage_connection_id', type: 'uuid' })
+  storageConnectionId!: string;
+
+  @ManyToOne(() => OrganizationStorageConnection, { onDelete: 'RESTRICT' })
+  @JoinColumn({ name: 'storage_connection_id' })
+  storageConnection!: OrganizationStorageConnection;
 
   @Column({ name: 'object_key', type: 'varchar', unique: true })
   objectKey!: string;

@@ -22,7 +22,19 @@ export const envSchema = z
     // keeps local setup frictionless. Never reuse it outside development.
     SESSION_SECRET: z.string().min(32).optional(),
 
-    // R2 credentials become required in Phase 3 when storage is wired in.
+    // AES-256-GCM key for organization-owned storage credentials. Base64 of
+    // exactly 32 bytes. Required in production; never reuse SESSION_SECRET.
+    STORAGE_ENCRYPTION_KEY: z
+      .string()
+      .optional()
+      .refine(
+        (value) => !value || Buffer.from(value, 'base64').length === 32,
+        { message: 'STORAGE_ENCRYPTION_KEY must be 32 bytes encoded as base64' },
+      ),
+    STORAGE_ENCRYPTION_KEY_VERSION: z.string().min(1).max(32).default('v1'),
+
+    // Deployment-managed storage (legacy). Customer-owned connections do not
+    // use these values.
     R2_ACCOUNT_ID: z.string().optional(),
     R2_ACCESS_KEY_ID: z.string().optional(),
     R2_SECRET_ACCESS_KEY: z.string().optional(),
@@ -41,6 +53,13 @@ export const envSchema = z
         code: 'custom',
         path: ['SESSION_SECRET'],
         message: 'SESSION_SECRET is required in production (min 32 characters)',
+      });
+    }
+    if (env.NODE_ENV === 'production' && !env.STORAGE_ENCRYPTION_KEY) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['STORAGE_ENCRYPTION_KEY'],
+        message: 'STORAGE_ENCRYPTION_KEY is required in production for customer-owned storage',
       });
     }
   });

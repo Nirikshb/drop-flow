@@ -164,4 +164,15 @@ export class LocalStorageService implements StorageService {
     await unlink(target).catch(() => undefined);
     await unlink(`${target}.meta.json`).catch(() => undefined);
   }
+
+  async verifyConnection(): Promise<void> {
+    try {
+      await mkdir(this.baseDir, { recursive: true });
+      const probe = path.join(this.baseDir, `.health-${Date.now()}-${Math.random().toString(16).slice(2)}`);
+      await writeFile(probe, '');
+      await unlink(probe);
+    } catch {
+      throw Errors.storage('Could not verify local storage');
+    }
+  }
 }

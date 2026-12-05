@@ -27,7 +27,7 @@ export interface SignedDownload {
  * copied `objectKey` is never sufficient to fetch bytes.
  */
 export interface StorageService {
-  readonly driver: 'r2' | 'local';
+  readonly driver: 'r2' | 's3' | 'local';
   /** `contentLength` is bound into the signature so storage rejects other sizes. */
   createSignedUploadUrl(
     objectKey: string,
@@ -42,4 +42,6 @@ export interface StorageService {
   ): Promise<SignedDownload>;
   headObject(objectKey: string): Promise<StorageObjectMetadata | null>;
   deleteObject(objectKey: string): Promise<void>;
+  /** Performs a minimal write/read/delete probe against the configured bucket. */
+  verifyConnection(): Promise<void>;
 }

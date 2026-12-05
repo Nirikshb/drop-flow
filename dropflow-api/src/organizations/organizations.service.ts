@@ -122,6 +122,10 @@ export class OrganizationsService {
     if (role === 'owner') throw Errors.validation('Use ownership transfer instead');
     const member = await this.members.findOne({ where: { id: memberId, organizationId } });
     if (!member) throw Errors.notFound('Member not found');
+    // Ownership changes only via transferOwnership; never demote an owner here.
+    if (member.role === 'owner') {
+      throw Errors.forbidden('The owner cannot be demoted; use ownership transfer instead');
+    }
     member.role = role;
     await this.members.save(member);
   }
