@@ -33,9 +33,9 @@ Priority: **P0** = must resolve before real customer data; **P1** = required for
 4. **Customer storage + quotas:** production organizations must have an **active connected storage connection** for uploads; production `STORAGE_SERVICE` factory **still requires full `R2_*` even when orgs only use customer-owned buckets**; `STORAGE_ENCRYPTION_KEY` is mandatory in production. A legacy `deployment_managed` row per org is created by migration 4.
 5. **Plan limits are not a billing system:** `organizations.plan` defaults `free`, is **not settable via API**, no payment provider, no subscription records, `requestCount` metric is **always 0** (nothing writes `request` events), `PLAN_LIMITS.requestCount`/`.maxFileSize` unused; `PLAN_LIMITS` numbers are illustrative; `terms`/`privacy` are **drafts**; `pricing` page says "no payment provider."
 6. **Docs are unreliable:** `/docs` page (`L-04` + more) documents **non-existent SDK methods** (`dropflow.assets.*`, `dropflow.usage.summary`), wrong `onProgress` shape, `df_pub_`, `NEXT_PUBLIC_DROPFLOW_KEY`, `/auth/me` `{user}` (actually bare user), `/how-it-works`, contradictory "this frontend does not call the upload backend" while the dashboard *does*; `dropflow-api` README says only `/` + `/health` and "Phases 2-3 pending"; `PROJECT_STATUS.md` numbers conflict with actual tests; `verify-all.ps1` says 15 steps, file has **13**; `pnpm migration:run` examples vs broken `pnpm`. 
-7. **Web hygiene:** ~24 extra **`*new` design-exploration routes + `/figmadesign`** are built into the production app; `/resourcesnew/series-a-funding-announcement` contains a **fabricated "$12M Series A led by Northstar Ventures"** press release; `/integrationsnew` advertises **non-existent Contentful/Sanity integrations**; `/figmadesign` is an unrelated public "Project Issue Tracker" demo with hardcoded sample data; `src/mock` is isolated/unused; **`terms`/`privacy` are explicit drafts**; **no `.env.example` in `dropflow-web`**; `NEXT_PUBLIC_API_URL` default `http://127.0.0.1:3001`.
+7. **Web hygiene:** K-11 removes experimental `*new` + `/nonlinearnew` production routes + inaccurate homepage asset example + unsupported content; `/figmadesign` retained source + **blocked in production**; `src/mock` retained unchanged; **`terms`/`privacy` are explicit drafts**; **no `.env.example` in `dropflow-web`**; `NEXT_PUBLIC_API_URL` default `http://127.0.0.1:3001`. **Production build route verification currently blocked by missing `@opennextjs/cloudflare`.**
 8. **Repo hygiene:** **nothing is committed for this work**; many pre-existing **uncommitted** modifications/untracked files on `main` (storage-connections feature, migration 4, home-page components, Login Phase 2 edits, docs, `strategy/`, `FIGMADESIGN_PENDING.md`, etc.); `git status` dirty. `dropflow-react` has **no `node_modules`** in this checkout and **no tests**, `file:` dep blocks publishing. **`db:seed` points to a non-existent `src/database/seed.ts`** (real seed is `test/seed-dev.mjs`, which **writes to the DB**).
-9. **Known open security/robustness findings remain** (mostly M-* / L-* from the in-repo audit, re-verified in current source; see §12 and §15–17): **M-01 owner self-demotion fixed; M-03 any member can manage API keys fixed;** M-04 checksum stored not verified; M-07 no dashboard auth gate (client-side redirect only); M-08 no audit log + shared admin secret; M-09 no per-account brute force + bcrypt-before-uniqueness; **M-10 malformed UUID/pagination → HTTP 500**; M-11 SDK no upload timeout; M-12 lint/audit gate (web lint; `shadcn` runtime dep; **API full `tsc` fails on test-only errors; SDK `typecheck` fails on a test; React has no tests**); M-13 re-completing a deleted upload returns a deleted asset; M-14 plan limits; L-01 ownership-transfer no DTO; L-02 no security headers/CSP/`LOG_LEVEL`/no-store; L-03 signed PUT valid 15 min after completion; L-05 secret key in browser; L-07 pgcrypto; L-08 email verification not required; R-01 CSRF; R-02/R-03 R2 CORS/content-type; R-04 proxy trust; R-05 DB TLS; R-07 email; R-08 no malware scanning; R-09 multi-instance throttle; R-10 `AbortSignal.any`. **K-01 profile-name no-op now fixed; M-01 owner self-demotion fixed; M-03 member key-mgmt fixed** (see §12); doc discrepancies (K-02…) recorded in §12.
+9. **Known open security/robustness findings remain** (mostly M-* / L-* from the in-repo audit, re-verified in current source; see §12 and §15–17): **M-01 owner self-demotion fixed; M-03 any member can manage API keys fixed;** M-04 checksum stored not verified; M-07 no dashboard auth gate (client-side redirect only); M-08 no audit log + shared admin secret; M-09 no per-account brute force + bcrypt-before-uniqueness; M-11 SDK no upload timeout; M-12 lint/audit gate (web lint; `shadcn` runtime dep; **API full `tsc` fails on test-only errors; SDK `typecheck` fails on a test; React has no tests**); M-13 re-completing a deleted upload returns a deleted asset; M-14 plan limits; L-02 no security headers/CSP/`LOG_LEVEL`/no-store; L-03 signed PUT valid 15 min after completion; L-05 secret key in browser; L-07 pgcrypto; L-08 email verification not required; R-01 CSRF; R-02/R-03 R2 CORS/content-type; R-04 proxy trust; R-05 DB TLS; R-07 email; R-08 no malware scanning; R-09 multi-instance throttle; R-10 `AbortSignal.any`. **K-01 profile-name no-op now fixed; M-01 owner self-demotion fixed; M-03 member key-mgmt fixed; M-10 request-boundary validation fixed; L-01 ownership-transfer DTO fixed** (see §12); doc discrepancies (K-02…) recorded in §12.
 
 **Shortest honest path to a usable MVP (controlled launch):** K-01 profile-name bug **fixed** + remove/fence off fabricated & duplicate `*new`/`figmadesign` routes + correct `/docs` + commit work on a branch → provision production infra (managed PostgreSQL + backups + TLS; full `R2_*` **or** customer-storage-only decision; `STORAGE_ENCRYPTION_KEY`; `SESSION_SECRET`; `ADMIN_SECRET`; `FRONTEND_URL`; `TRUST_PROXY`; HTTPS hosting for API + web) → **wire a real email provider** and add `forgot-password`/`reset-password`/`verify-email` frontend routes → run migrations on a **backed-up** DB → shared throttle store + security headers → **staging end-to-end test against real R2/S3 incl. bucket CORS + provider switch + backup restore** → **Playwright browser E2E** (not yet done) → draft legal pages → then controlled hands. **Do not rebuild; do not gold-plate.** Full ordered roadmap in §18. 
 
@@ -71,10 +71,10 @@ dropflow/ (repo root, branch main, dirty working tree, nothing committed for thi
 │  ├─ src/{auth,users,organizations,projects,api-keys,uploads,assets,storage,storage-connections,usage,admin,health,common,config,database,app.*,main.ts}
 │  ├─ src/database/migrations/  4 migrations + README
 │  ├─ test/  app.e2e-spec.ts + integration-smoke.mjs + authz-check.mjs + security-regressions.mjs + rate-limit-check.mjs + seed-dev.mjs
-│  ├─ 13 *.spec.ts unit test files (78 tests; was 11/62 at audit, +K-01/M-01/M-03)
+│  ├─ 15 *.spec.ts unit test files (92 tests; was 11/62 at audit, +K-01/M-01/M-03/M-10/L-01)
 │  ├─ .env.example, nest-cli.json, tsconfig(.build), vitest.config(.e2e), .local-storage/, dist/, AGENTS.md, FINAL_REPORT.md, VERIFICATION_REPORT.md, README.md
 ├─ dropflow-web/      Next.js 16 marketing + dashboard
-│  ├─ src/app/(marketing) (incl. ~24 *new + figmadesign?no→figmadesign is separate), (auth), (dashboard), figmadesign, root layout
+│  ├─ src/app/(marketing); (auth); (dashboard); figmadesign (K-11 production-fenced retained); root layout; **18 `*new` + `(nonlinearnew)` removed K-11**
 │  ├─ src/components/{marketing,auth,dashboard,ui(23)}, src/services/{auth,index,types}, src/types, src/lib, src/mock(unused)
 │  ├─ 1 test file (format.test.ts, 6 tests); no .env.example; AGENTS.md; next.config.ts; pnpm-workspace.yaml
 ├─ dropflow-js-sdk/   @dropflow/sdk 0.1.0, ESM+CJS+d.ts, tsup; src/{client,uploads,transport,types,errors,index}; 1 test file (6 tests); consumer-check.mjs (writes data); built dist/; .env.example
@@ -110,12 +110,12 @@ Convention: **State · Files/routes · Works · Missing · Tests · Remains-to-v
 - **Password reset** `POST /auth/forgot-password` (5/min, always `{success:true}` no enumeration, no-op if no user) + `POST /auth/reset-password` (5/min, HMAC 1h + sha256 + purpose + match; new bcrypt; **`revokeAllForUser`**; clears reset token; `passwordResetExpiresAt` stored not checked; **`@MinLength(8)@MaxLength(128)`; no complexity**). **`MailService` no provider; prod nothing sent; link `${FRONTEND_URL}/reset-password?token=`; no `/reset-password` or `/forgot-password` web route; no frontend calls (K-02/K-03).** PRODUCTION_READINESS_AUDIT H-05 "fixed token logging" but **email still undelivered.** 
 - **Profile** `UpdateProfileDto`. **No password-change endpoint. name→fullName (K-01) fixed.** 
 - **Account deletion** `POST /auth/account-deletion-request` guarded; sets `deletion_requested_at`; **`{success:true}`; sessions stay active; no actual hard delete; no operator flow; no org transfer; no web UI.** Migration 2 adds column. 
-- **Protected routes:** **backend solid** (`SessionAuthGuard`; org membership `assertMember/assertAdmin/assertOwner`; project `getForUser`+admin; `FlexibleAuthGuard` falls back key→secret; `ParseUUIDPipe` on storage-connections only; **M-10 on assets/projects**). **Frontend NOT protected (M-07):** no `middleware.ts`; `(dashboard)` layout renders shell; client `getCurrentUser()`; `services/index.ts` 401 → `window.location.assign('/login?expired=1')`; no `queryClient.clear()`. 
-- **Error handling** `{statusCode,code,message:string|string[],path,details?}`; `AppError`; `AllExceptionsFilter`; unique `23505→409`; `unknown→500` no stack; **validation `400 validation_error` `message[]`; M-10 malformed UUID → `500`.** Frontend `ApiError(message,status,code)`; **`auth.ts` (Login Phase 2) `parseErrorMessage` string|string[]→joined ', '→'Request failed'; `ApiError` preserved.** BUT **`dashboardService.request` still only handles `message` string (K-06).** `describeError`. 
+- **Protected routes:** **backend solid** (`SessionAuthGuard`; org membership `assertMember/assertAdmin/assertOwner`; project `getForUser`+admin; `FlexibleAuthGuard` falls back key→secret; `ParseUUIDPipe` UUID + `ParseIntPipe` pagination on `/v1/assets`; `ParseUUIDPipe` on projects/orgs/keys/uploads/usage/session revocation + storage-connections; **M-10 fixed**). **Frontend NOT protected (M-07):** no `middleware.ts`; `(dashboard)` layout renders shell; client `getCurrentUser()`; `services/index.ts` 401 → `window.location.assign('/login?expired=1')`; no `queryClient.clear()`. 
+- **Error handling** `{statusCode,code,message:string|string[],path,details?}`; `AppError`; `AllExceptionsFilter`; unique `23505→409`; `unknown→500` no stack; **validation `400 validation_error` `message[]`; M-10 malformed UUID/pagination/ownership `memberId` → `400` (was `500`); M-10 fixed.** Frontend `ApiError(message,status,code)`; **`auth.ts` (Login Phase 2) `parseErrorMessage` string|string[]→joined ', '→'Request failed'; `ApiError` preserved.** BUT **`dashboardService.request` still only handles `message` string (K-06).** `describeError`. 
 - **Login `/login?expired=1`** **(Login Phase 2, currently uncommitted):** `LoginForm` mount `useEffect` reads `window.location.search` + `URLSearchParams`, `params.get('expired')==='1'` → `toast.error('Your session expired. Please sign in again.')`; `services/index.ts` already sets `expired=1`. Exact message. No layout/styling change. `npx vitest run` 1 file/6 + `npx tsc --noEmit` exit 0. **No test added for it.** 
 - **Playwright / browser-level:** **NOT completed.** No Playwright installed (no `@playwright/*`, no `playwright.config.*`, no e2e browser tests). Web = Vitest+jsdom only. Backend e2e = supertest in-process + `integration-smoke.mjs` (real cookies/DB, not a browser). **PROJECT_STATUS claims browser verification (login + dashboard + upload 100%) historically; cannot re-verify.** 
 
-**Priority:** Core session = P0 (works). **K-01 profile-name fixed (P1; see §12).** **No email provider + no reset/verify frontend = P0/P1 (blocks password reset; verification informational).** **M-01/M-03 fixed; M-07/M-09/M-10 open = P1 (M-07/M-09/M-10 P0-adjacent for tenant trust).** Playwright = P1. Browser E2E not run = P1.
+**Priority:** Core session = P0 (works). **K-01 profile-name fixed (P1; see §12).** **No email provider + no reset/verify frontend = P0/P1 (blocks password reset; verification informational).** **M-01/M-03 fixed; M-10 fixed; M-07/M-09 open = P1 (M-07/M-09 P0-adjacent for tenant trust).** Playwright = P1. Browser E2E not run = P1.
 
 ---
 
@@ -128,14 +128,14 @@ Convention: **State · Files/routes · Works · Missing · Tests · Remains-to-v
 - **Roles/permissions** backend-enforced. `assertMember`, `assertAdmin(owner|admin)`, `assertOwner`. Project create/update `assertAdmin`, delete `assertOwner`, read `assertMember`. API keys **`assertAdmin` (M-03 fixed; `list` read-only `assertMember`)**. Storage connections `list`=`assertMember`, mutations `assertAdmin`. Org `update` `assertAdmin`; `addMember`/`removeMember` `assertAdmin`; `updateMemberRole`/`transferOwnership` `assertOwner`. 
 - **M-01 fixed:** `updateMemberRole` `assertOwner`, role∈{admin,member}, rejects `role==='owner'`, and **`member.role==='owner'` targets rejected (`Errors.forbidden('The owner cannot be demoted; use ownership transfer instead')`)** → **current owner cannot self-demote; no `updateMemberRole` strips owner; ownership changes only via `transferOwnership`.** **Evidence: 2 files changed (`organizations.service.ts`,`organizations.service.spec.ts`); focused `npx vitest run src/organizations/organizations.service.spec.ts` → 5 passed; full `npx vitest run` → 68 passed; `npx tsc -p tsconfig.build.json --noEmit` exit 0; `npx nest build` success.** Regression test: real `OrganizationsService`, stubbed `members`+`dataSource`; owner self-demotion to admin/member rejected + `members.save` not called; non-owner updates work; `transferOwnership` unaffected. **Limitation: mocked persistence; no live PostgreSQL or browser E2E; no DB invariant.** (Was confirmed.) 
 - **removeMember** admin; **owner can't be removed; can't remove self; admin can remove admin.** 
-- **Ownership transfer** `POST /organizations/:id/ownership {memberId}` `assertOwner`; current owner→admin, target→owner; **transaction; L-01: body not DTO-validated.** M-01 risk. 
+- **Ownership transfer** `POST /organizations/:id/ownership {memberId}` `assertOwner`; current owner→admin, target→owner; **transaction; L-01 fixed:** `TransferOwnershipDto` `@IsString` + `@IsNotEmpty` + `@IsUUID` `memberId`, `@IsUUID` route org `:id`, `@Body dto`, `forbidNonWhitelisted` rejects extra; valid-UUID non-member→`not_found`, authorization unchanged; no live PG/E2E. 
 - **Organization isolation** project queries filtered by `organizationId`; membership checks; **storage `resolveStorageForConnection` queries by `id` only (D-3, internal-trusted; not a confirmed defect).** `usage-event`/`asset` project-scoped. 
 - **Ownership rules** creator=owner; only owner transfer/remove-owner-protected; project delete=owner. 
 - **Organization DTO** `{id,name,slug,plan,role,createdAt,updatedAt}`. **No way to change `plan`.** 
 - **Users** `User` `{id,email unique,passwordHash,fullName,emailVerifiedAt,emailVerificationTokenHash,emailVerificationExpiresAt,passwordResetTokenHash,passwordResetExpiresAt,deletionRequestedAt,createdAt,updatedAt}`. `UserSession`. `UsersService`. 
 - **Frontend** header org/project selectors; settings `updateOrganization`, `updateProfile` (name/email), session list UI?; no member-management UI verified as complete; `organization.role` read; no plan/billing UI. 
 
-**Priority:** Org/membership core = P1. **M-01 + M-03 fixed; M-07 + L-01 = P1.** Ownerless-org invariant + DB constraint = P1 (M-01 app-level fixed; no DB invariant added; not re-run live). No invitations = P2. No org deletion = P2. Email-change password confirmation = P1/P2. Member UI completeness = P1 (verify).
+**Priority:** Org/membership core = P1. **M-01 + M-03 fixed; L-01 fixed; M-07 = P1.** Ownerless-org invariant + DB constraint = P1 (M-01 app-level fixed; no DB invariant added; not re-run live). No invitations = P2. No org deletion = P2. Email-change password confirmation = P1/P2. Member UI completeness = P1 (verify).
 
 ---
 
@@ -148,10 +148,10 @@ Convention: **State · Files/routes · Works · Missing · Tests · Remains-to-v
 - `DELETE /projects/:id` **`assertOwner`**; **refuses if live assets (`409`);** removes `usage_events` + **all** `assets` (incl soft-deleted) + project in **transaction**; **storage objects deleted after commit, failures logged; FK→`409`; never `500` (H-06).** 
 - **Disabled projects:** `status!='active'` → `projectInactive` (`403 project_inactive`) on **uploads + key auth**; can list/get; **`PATCH status` can set disabled/suspended; can re-enable.** 
 - **Project-level config** as above. 
-- **M-10** no `ParseUUIDPipe` on `/projects/:id`. 
+- **M-10 fixed:** `@Param('id', new ParseUUIDPipe())` on `GET/PATCH/DELETE /projects/:id`; `CreateProjectDto.organizationId` `@IsString` + `@IsNotEmpty` + `@IsUUID`; invalid→`400`, valid UUID non-member→existing `not_found/forbidden`, valid requests unchanged. **Covered in `src/request-validation.spec.ts`.** 
 - **Frontend** projects list/detail/create/update/delete/toggle (real; `deleteProject`); `ProjectSettings`; `project-settings.tsx`. **Can't set plan.** 
 
-**Priority:** P1. M-10 P1. `http://` allowed origin P2 (security). `allowedOrigins` management needs verify P1. Disabled-project enforcement verified in code; **not browser-verified.**
+**Priority:** P1. **M-10 fixed** (unit/controller + build; no live PG/E2E). `http://` allowed origin P2 (security). `allowedOrigins` management needs verify P1. Disabled-project enforcement verified in code; **not browser-verified.**
 
 ---
 
@@ -175,7 +175,7 @@ Convention: **State · Files/routes · Works · Missing · Tests · Remains-to-v
 
 ### E. Upload system
 
-**State:** **IMPLEMENTED + VERIFIED locally** (unit + historical live integration on local adapter; **not verified on real R2/S3**). Strong. M-04/M-13/L-03 open; M-10.
+**State:** **IMPLEMENTED + VERIFIED locally** (unit + historical live integration on local adapter; **not verified on real R2/S3**). Strong. M-04/M-13/L-03 open; **M-10 request-boundary validation fixed (not live PG/E2E);** L-01 separate (§B).
 
 `POST /v1/uploads` (ProjectKeyGuard public+secret; throttle 30/60s) → `POST /v1/uploads/:id/start` → direct `PUT` signed → `POST /v1/uploads/:id/complete {checksum?}` → `POST /v1/uploads/:id/fail`. SDK orchestrates. 
 
@@ -194,11 +194,11 @@ Convention: **State · Files/routes · Works · Missing · Tests · Remains-to-v
 - **Failure handling** typed errors; `discard` deletes object; on storage error leaves for reaper; `failed`; `storage_error 502`. 
 - **Orphan cleanup** `UploadReaperService` 60s; `FOR UPDATE SKIP LOCKED`; `SKIP LOCKED`; expired→`expired`+delete; `discard`; **reaper rolls back on storage error & retries; M-05 fixed.** **Residual: no R2 lifecycle rules; no sweep for objects not referenced by any session (only expired sessions); K?** Actually reaper only reaps sessions, not stray objects with no session. 
 - **Usage accounting** `usage_events` append-only; `upload.completed` +`size`; `asset.deleted` `-size`; `request` **never written (M-14)**; `storage.adjustment` **never written**; quota uses live `committedBytes`. 
-- **M-10** `projectId`/`id` not UUID-validated; `size` clamped-ish; pagination `Number()` no finite check → `500`. 
+- **M-10 fixed:** `@Param('id', new ParseUUIDPipe())` on upload session `:id`; invalid→`400`. (Upload `size` itself `@IsInt@Min(1)@Max`; unrelated `size` untouched.) `POST /v1/uploads` `@CurrentProjectId`. No pagination on uploads. No live PG/E2E. 
 - **Local adapter** dev signed PUT/GET `/v1/local-storage`, raw 110MB, HMAC bound size/type, nosniff, attachment, no-store; **not production.** 
 - **Not implemented:** multipart/resumable, checksum verify, content scan, async virus, idempotency keys, upload-progress server, `start` required? (SDK calls it; API doesn't require start before complete), `POST /v1/uploads/:id/complete` doesn't require `start`. 
 
-**Priority:** Core = **P0** (must work against real storage). M-04, M-13, M-10, L-03, R-02/R-03 = P1. M-14 = P1 for paid, P2 for free MVP. R-08 = P2. No-live-R2 verification = **P0 gate**. 
+**Priority:** Core = **P0** (must work against real storage). M-04, M-13, L-03, R-02/R-03 = P1. **M-10 fixed** (unit/controller + build). M-14 = P1 for paid, P2 for free MVP. R-08 = P2. No-live-R2 verification = **P0 gate**. 
 
 ---
 
@@ -206,7 +206,8 @@ Convention: **State · Files/routes · Works · Missing · Tests · Remains-to-v
 
 **State:** **IMPLEMENTED + VERIFIED locally**; not browser/provider verified. 
 
-- `GET /v1/assets` (FlexibleAuthGuard session+`projectId` or secret; `projectId`,`search` ILIKE escaped,`mimeType` exact+`/*`,`sort newest|oldest|largest|name`,`limit 1..100 def24`,`offset`,`{data,nextCursor,hasMore}`; `resolveStorageForConnections`; signed URLs per asset; **M-10**). 
+- `GET /v1/assets` (FlexibleAuthGuard session+`projectId` or secret; `projectId`,`search` ILIKE escaped,`mimeType` exact+`/*`,`sort newest|oldest|largest|name`,`limit 1..100 def24`,`offset`,`{data,nextCursor,hasMore}`; `resolveStorageForConnections`; signed URLs per asset; **M-10 fixed**). 
+- **M-10 pagination + UUID:** `@Query('projectId', new ParseUUIDPipe({ optional: true }))`; `@Param('id', new ParseUUIDPipe())`; `@Query('limit', new ParseIntPipe({ optional: true }))`; `@Query('offset', new ParseIntPipe({ optional: true }))`. Strictly reject `abc`,`1.5`,`Infinity`,`NaN`,`-1.5`,`1e3`,` ` etc→`400`; reject invalid UUID `projectId`/`id`→`400`. `ParseIntPipe` only integer + `isFinite`; service `Number.isFinite` + `Math.trunc`. Preserve defaults/clamping (`limit 1..100 def24`,`offset≥0 def0`), `take(limit+1)`, `hasMore`,`nextCursor`. Valid ints incl `0`/`-1`→service clamping. **Covered `src/request-validation.spec.ts` + `src/assets/assets.service.spec.ts`. No live PG/E2E.** 
 - `GET /v1/assets/:id` project-isolated; `DELETE /v1/assets/:id`. 
 - **Asset** `{id,projectId,storageConnectionId,objectKey unique,originalFilename,mimeType,sizeBytes(bigint→num),status(pending|uploading|completed|failed|expired|deleted),checksum,createdAt,deletedAt}`. DTO `{id,projectId,objectKey,originalFilename,mimeType,sizeBytes,status,checksum,url,createdAt}`. **`objectKey` exposed but not a fetchable URL.** 
 - **Signed URLs** 15min; `ResponseContentType`,`ResponseContentDisposition attachment`; `createSignedDownloadUrl`; private bucket; **L-03.** 
@@ -218,7 +219,7 @@ Convention: **State · Files/routes · Works · Missing · Tests · Remains-to-v
 - **Frontend** `/dashboard/assets`, `/dashboard/uploads`, grid/list, search/filter/sort, preview, delete, copy URL; `listAssetsPage`. 
 - **SDK** `getAsset`,`listAssets`,`deleteAsset`. 
 
-**Priority:** Core = P0/P1. M-13 + M-10 + L-03 = P1. Signed-URL expiry UX = P1. Asset restore = P2. 
+**Priority:** Core = P0/P1. M-13 + L-03 = P1. **M-10 fixed** (unit/controller + build). Signed-URL expiry UX = P1. Asset restore = P2. 
 
 ---
 
@@ -252,21 +253,21 @@ Convention: **State · Files/routes · Works · Missing · Tests · Remains-to-v
 
 **State:** **IMPLEMENTED, NOT VERIFIED** in a real browser this session; production build passes; typecheck passes. 
 
-**Routes actually built** (37 `page.tsx`; `next build` output ~52+ entries incl. dynamic `[+n]`):
+**Routes actually built in source** (**20 `page.tsx`**, was 38 at baseline; `next build` output pending blocked `@opennextjs/cloudflare`; no removed `*new`,`/nonlinearnew`; `/figmadesign` retained production-fenced; production route table must re-run):
 
-- **Marketing `(marketing)`:** `/` (custom 8-section Dropflow home; `(marketing)/page.tsx`; **verified-routes-only** nav; emerald accent; no fake logos/testimonials/metrics; `SDK_PREVIEW_CODE` real SDK; `Footer`; note **`ASSET_RESPONSE_CODE` uses fabricated `ast_89f2k19a`/`prj_3s1a`/`cdn.example.com`** — illustrative, K-11); `/about`, `/docs`, `/features`, `/how-it-works`, `/pricing`, `/contact`, `/terms`, `/privacy`, `/404new`, **`/homenew`**, **`/aboutnew`**, **`/termsnew`**, **`/pricingnew`**, **`/privacypolicynew`**, **`/contact-salesnew`**, **`/cookiesnew`**, **`/changelognew`**, **`/careersnew` + `/careersnew/[slug]`**, **`/integrationsnew` + `/integrationsnew/[slug]`**, **`/resourcesnew` + `/resourcesnew/[slug]`**, and **standalone `/figmadesign`**. 
-- **`(auth)`:** `/login`, `/signup`, **`/loginnew`, `/signupnew`.** Login Phase 2 on `/login`. **No `/forgot-password`, `/reset-password`, `/verify-email`.** Dev hint shows `demo@dropflow.dev`/`demo12345` (dev seed; **not gated to dev env!** — `login/page.tsx` always renders; K-12). 
+- **Marketing `(marketing)`:** `/` (custom 8-section Dropflow home; `(marketing)/page.tsx`; **verified-routes-only** nav; emerald accent; no fake logos/testimonials/metrics; `SDK_PREVIEW_CODE` real SDK; inaccurate `ASSET_RESPONSE_CODE` removed K-11); `/about`, `/docs`, `/features`, `/how-it-works`, `/pricing`, `/contact`, `/terms`, `/privacy`. **Removed `*new` + `/nonlinearnew`.** 
+- **`(auth)`:** `/login`, `/signup`. Login Phase 2 on `/login`. **No `/forgot-password`, `/reset-password`, `/verify-email`.** Dev hint shows `demo@dropflow.dev`/`demo12345` (dev seed; **K-12 `process.env.NODE_ENV === 'development'`; production-omitted; `/loginnew`,`/signupnew` removed**). 
 - **`(dashboard)`:** `/dashboard`, `/dashboard/projects`, `/dashboard/projects/[id]`, `/dashboard/assets`, `/dashboard/uploads`, `/dashboard/api-keys`, `/dashboard/usage`, `/dashboard/settings`. `QueryProvider`; `Sidebar`; `DashboardHeader` (org/project select, notifications, signOut, `me`); `instant=false`; **no auth middleware; no SSR guard.** 
 - **Real API client** `dashboardService`; `authService`; `ApiError`; `sonner`; real mutations (H-07); `src/mock` **unused**; `src/types`. 
 - **Responsive** Tailwind; `lg` sidebar→sheet; `max-phone` etc; home breakpoints; **not verified across breakpoints this session.** 
-- **Loading/error/empty** `loading-state`,`error-state`,`empty-state`, query states, `describeError`, toasts; **not exhaustively verified; M-10 500s can surface; no global error boundary verified; `not-found` page? `/404new` exists but no root `not-found.tsx` seen.** 
-- **Legal** `terms`/`privacy` **DRAFT placeholders**; no cookie banner; no `/cookies` real page (only `/cookiesnew` draft). 
-- **`/figmadesign`** separate **project-issue-tracker demo**, Inter+DM Sans, hardcoded tasks, publicly routed, not Dropflow product; `FIGMADESIGN_PENDING` says token revoke outstanding + no node_modules note. 
+- **Loading/error/empty** `loading-state`,`error-state`,`empty-state`, query states, `describeError`, toasts; **not exhaustively verified; M-10 malformed-input now `400`; other `500`s may surface; no global error boundary verified; `/404new` removed; no root `not-found.tsx` seen.** 
+- **Legal** `terms`/`privacy` **DRAFT placeholders**; no cookie banner; no `/cookies` real page; `/cookiesnew` removed. 
+- **`/figmadesign`** separate **project-issue-tracker demo**, Inter+DM Sans, hardcoded tasks, **production `notFound()`; available development; retained source**; not Dropflow product; `FIGMADESIGN_PENDING`. **K-11 fence.** 
 - **No `.env.example` in web; `NEXT_PUBLIC_API_URL` default 127.0.0.1:3001; `NEXT_PUBLIC_APP_URL` referenced in docs; `NEXT_PUBLIC_DROPFLOW_KEY` referenced in `/docs` (L-04/K-04) but not a real env.** 
 
-**Known honest findings:** K-04 `/docs` wrong; K-07 no query cache clear + `cachedProjectId` not reset; K-11 fabricated `ASSET_RESPONSE_CODE` + `*new` fabricated content (Series-A/Contentful/Sanity) + `figmadesign`; K-12 dev-credentials hint not env-gated; **M-07 no auth gate; M-12 lint; `src/mock`; `shadcn` in `dependencies`.** 
+**Known honest findings:** K-04 `/docs` wrong; K-07 no query cache clear + `cachedProjectId` not reset; **K-11 implemented + source verified; production build blocked `@opennextjs/cloudflare`; K-12 implemented + source verified; production render blocked.** **M-07 no auth gate; M-12 lint; `src/mock` retained unchanged; `shadcn` in `dependencies`.** 
 
-**Priority:** Dashboard core = P1. **Remove/fence `*new` + `figmadesign` + fabricated content + gate dev hint = P1 (honesty/surface).** **`/docs` correctness = P1.** Draft legal = P0 for paid public launch; **not strictly P0 for a controlled free launch but required before charging.** Auth-gate = P1. Playwright = P1. 
+**Priority:** Dashboard core = P1. **K-11/K-12 implemented; `*new` removed + `figmadesign` production-fenced + fabricated removed + dev hint gated; production verification pending missing `@opennextjs/cloudflare`.** **`/docs` correctness = P1.** Draft legal = P0 for paid public launch; **not strictly P0 for a controlled free launch but required before charging.** Auth-gate = P1. Playwright = P1. 
 
 ---
 
@@ -331,18 +332,18 @@ Convention: **State · Files/routes · Works · Missing · Tests · Remains-to-v
 | Bootstrap/config | IMPLEMENTED+VERIFIED | `main.ts`, `app.module.ts`, `env.validation.ts`, `nest build`, `npx tsc -p tsconfig.build.json`, `next build` | prod R2 + secrets required; `LOG_LEVEL` unused; no helmet; pnpm broken | P1 |
 | App info `GET /` | IMPLEMENTED+VERIFIED | `app.controller`, e2e | `{name,version,status}` | P2 |
 | Health `GET /health` | IMPLEMENTED+VERIFIED locally | `health.controller`, Terminus, `@SkipThrottle` | DB ping; no readiness/storage; historical `{status:ok,database:up}` differs from Terminus shape | P1 |
-| Auth | IMPLEMENTED, NOT VERIFIED browser | §A | **K-01 name-update fixed; no email; no reset/verify FE; M-01/M-03 fixed; M-07/M-09/M-10 open; no CSRF; no no-store** | P0/P1 |
+| Auth | IMPLEMENTED, NOT VERIFIED browser | §A | **K-01 name-update fixed; no email; no reset/verify FE; M-01/M-03 + M-10 + L-01 fixed; M-07/M-09 open; no CSRF; no no-store** | P0/P1 |
 | Sessions | IMPLEMENTED+VERIFIED (unit) | `sessions.service`, `session-auth.guard` | K-05 listActive no expiry filter; revocation solid; 7d | P1 |
 | Users | IMPLEMENTED, NOT VERIFIED | `users.service` | **K-01 fixed**; no password change; account-deletion flag only; `name`/`fullName` mapping corrected | P1 |
-| Organizations | IMPLEMENTED, NOT VERIFIED | `organizations.*` | **M-01 fixed; M-03 fixed; L-01; no org delete; no invites; plan not settable** | P1 |
-| Projects | IMPLEMENTED+VERIFIED (unit+history) | `projects.*` | M-10; http origin; plan `projects` enforced; **not browser verified** | P1 |
+| Organizations | IMPLEMENTED, NOT VERIFIED | `organizations.*` | **M-01 fixed; M-03 fixed; L-01 fixed; no org delete; no invites; plan not settable** | P1 |
+| Projects | IMPLEMENTED+VERIFIED (unit+history) | `projects.*` | **M-10 fixed**; http origin; plan `projects` enforced; **not browser verified** | P1 |
 | API keys | IMPLEMENTED+VERIFIED (unit+history) | `api-keys.*`, `api-key-auth` | **M-03 fixed (create/revoke/rotate admin; list member); L-05; no expiry/IP; K-09; rotate not in web service** | P1 |
-| Uploads | IMPLEMENTED+VERIFIED locally | `uploads.*` | **no live R2/S3; M-04/M-13/M-10/L-03; reaper; no multipart** | **P0/P1** |
-| Assets | IMPLEMENTED+VERIFIED locally | `assets.*` | **no live provider; M-13/M-10/L-03; no restore; no user metadata** | P0/P1 |
+| Uploads | IMPLEMENTED+VERIFIED locally | `uploads.*` | **no live R2/S3; M-04/M-13/L-03; reaper; no multipart; M-10 fixed** | **P0/P1** |
+| Assets | IMPLEMENTED+VERIFIED locally | `assets.*` | **no live provider; M-13/L-03; no restore; no user metadata; M-10 fixed** | P0/P1 |
 | Storage | IMPLEMENTED+VERIFIED locally | `storage/*`,`storage-connections/*` | **no live R2/AWS; K-10; key rotation not wired; D-2/3/4/5; SSRF DNS; §G** | **P0** |
 | Usage | IMPLEMENTED, NOT VERIFIED | `usage.*`,`plan-limits` | **M-14; requestCount=0; plan not settable; no billing** | P1/P2 |
 | Admin | IMPLEMENTED, NOT VERIFIED | `admin.*`,`admin.guard` | **M-08; shared secret; no audit; no network restriction; `ADMIN_SECRET`** | P1 |
-| Common/security | IMPLEMENTED+VERIFIED | `common/*`,`mime-policy`,`encryption`,`crypto`,`AllExceptionsFilter`,CORS,throttle | **M-10; L-02; no CSRF; no helmet; in-memory throttle; `LOG_LEVEL`** | P1 |
+| Common/security | IMPLEMENTED+VERIFIED | `common/*`,`mime-policy`,`encryption`,`crypto`,`AllExceptionsFilter`,CORS,throttle | **M-10 fixed; L-02; no CSRF; no helmet; in-memory throttle; `LOG_LEVEL`** | P1 |
 | Database/migrations | IMPLEMENTED, NOT VERIFIED on real prod | `database/*`,4 migrations | **no prod backup test; revert destructive; pgcrypto; no TLS; `db:seed` broken; `migration README` wrong; K-13** | **P0** |
 
 **Full route inventory** (all `@UseGuards`; global throttle; `ValidationPipe`): see §22 appendix. 
@@ -353,25 +354,26 @@ Convention: **State · Files/routes · Works · Missing · Tests · Remains-to-v
 
 | Route / area | State | Notes | Prio |
 |---|---|---|---|
-| `/` marketing home | IMPLEMENTED+VERIFIED (build+source; home-page spec) | 8 sections; verified routes; no fake metrics; `SDK_PREVIEW_CODE`; `ASSET_RESPONSE_CODE` fabricated sample (K-11) | P2 |
+| `/` marketing home | IMPLEMENTED+VERIFIED source + unit; **K-11 `ASSET_RESPONSE_CODE` removed** | 8 sections; verified routes; no fake metrics; `SDK_PREVIEW_CODE`; `HeroIsometric` generic `asset`. Build re-check pending `@opennextjs/cloudflare`. | P2 |
 | `/about`,`/features`,`/how-it-works`,`/pricing`,`/contact`,`/docs`,`/terms`,`/privacy` | IMPLEMENTED | **`/docs` wrong (K-04); `/terms`,`/privacy` DRAFT; `/pricing` illustrative no billing** | P1/P0 |
-| `*new` duplicates + `/figmadesign` | PARTIALLY IMPLEMENTED / NOT REQUIRED FOR MVP | **~24 extra routes; fabricated Series-A/Contentful/Sanity; separate demo; K-11** | **P1 remove** |
-| `/login`,`/signup` | IMPLEMENTED + **Login Phase 2 (uncommitted)** | real API; toast; zod; `expired=1`; **no forgot/reset; dev hint not env-gated K-12; `string\|string[]` fixed in auth.ts only K-06; no browser test** | P1 |
-| `/loginnew`,`/signupnew` | NOT REQUIRED FOR MVP | duplicates | P1 remove |
+| `*new` duplicates + `/nonlinearnew` | **REMOVED K-11** | all experimental route entrypoints removed; orphan experimental-only content removed; shared components retained | done (production build pending) |
+| `/figmadesign` | **PRODUCTION-FENCED K-11** | retained source; `notFound()` production; development available; unrelated demo no longer production-rendered | done (production render pending) |
+| `/login`,`/signup` | IMPLEMENTED + **Login Phase 2 (uncommitted)** | real API; toast; zod; `expired=1`; **no forgot/reset; K-12 dev hint `NODE_ENV==='development'`; `string\|string[]` fixed in auth.ts only K-06; no browser test** | P1 |
+| `/loginnew`,`/signupnew` | **REMOVED K-11** | duplicates | done |
 | `/verify-email`,`/reset-password`,`/forgot-password` | **NOT IMPLEMENTED** | backend links 404; no calls | **P0/P1** |
-| `/dashboard*` | IMPLEMENTED, NOT VERIFIED browser | real API; **no auth gate M-07; no cache clear K-07; M-10 500s; `requestCount=0`; no storage-connections UI verified** | P1 |
+| `/dashboard*` | IMPLEMENTED, NOT VERIFIED browser | real API; **no auth gate M-07; no cache clear K-07; M-10 invalid-input `400`s; `requestCount=0`; no storage-connections UI verified** | P1 |
 | `src/mock` | NOT REQUIRED FOR MVP | isolated unused | P2 |
 | Responsive | PARTIALLY IMPLEMENTED | Tailwind; not verified all breakpoints | P1/P2 |
 | Loading/error/empty | PARTIALLY IMPLEMENTED | components; not exhaustive; no verified global boundary | P1 |
-| `not-found`/404 | PARTIALLY IMPLEMENTED | `/404new`; no root `not-found.tsx` verified | P2 |
+| `not-found`/404 | PARTIALLY IMPLEMENTED | `/404new` removed; no root `not-found.tsx` verified | P2 |
 
-**Web tests:** 1 file `format.test.ts` 6 tests; typecheck; `next build`. **No Playwright.** 
+**Web tests:** 1 file `format.test.ts` 6 tests **passed**; typecheck/build **K11 currently blocked `@opennextjs/cloudflare`**. **No Playwright.** 
 
 ---
 
 ## 7. SDK implementation status
 
-See §4-I. **`@dropflow/sdk`** IMPLEMENTED+VERIFIED locally (6 tests + built package + historical consumer); **not published; prod base URL unverified; M-11; no upload timeout; metadata only checksum; `@dropflow/sdk` name; `motion` not `framer-motion`.** **`@dropflow/react`** PARTIALLY IMPLEMENTED; no tests; no node_modules here; `file:` dep; not publishable; L-05/L-06. **No other integrations** (Contentful/Sanity on `*new` are fabricated; `figmadesign` unrelated). 
+See §4-I. **`@dropflow/sdk`** IMPLEMENTED+VERIFIED locally (6 tests + built package + historical consumer); **not published; prod base URL unverified; M-11; no upload timeout; metadata only checksum; `@dropflow/sdk` name; `motion` not `framer-motion`.** **`@dropflow/react`** PARTIALLY IMPLEMENTED; no tests; no node_modules here; `file:` dep; not publishable; L-05/L-06. **No other integrations**; Contentful/Sanity + `*new` removed; `/figmadesign` production-fenced unrelated retained. 
 
 ---
 
@@ -410,13 +412,13 @@ See §4-I. **`@dropflow/sdk`** IMPLEMENTED+VERIFIED locally (6 tests + built pac
 
 | Command | Result |
 |---|---|
-| `npx vitest run` (`dropflow-api`, unit `**/*.spec.ts`, no DB) | **11 test files, 62 tests, all passed at audit (Vitest 4.1.12)**; **re-run after K-01/M-01/M-03 → 13 files, 78 passed; `npx tsc -p tsconfig.build.json` + `npx nest build` ok.** |
+| `npx vitest run` (`dropflow-api`, unit `**/*.spec.ts`, no DB) | **11 test files, 62 tests, all passed at audit (Vitest 4.1.12)**; **re-run after K-01/M-01/M-03 → 13 files, 78 passed; after M-10 + L-01 → 15 files, 92 passed; `npx tsc -p tsconfig.build.json` + `npx nest build` ok.** |
 | `npx vitest run` (`dropflow-web`) | **1 file `format.test.ts`, 6 tests, passed** (Vitest 5.1.0, jsdom); Login Phase 2 re-verified 1/6 |
 | `npx vitest run` (`dropflow-js-sdk`) | **1 file, 6 tests, passed** (Vitest 5.1.0) |
-| `npx tsc --noEmit` (`dropflow-web`, `tsc` = `pnpm typecheck`) | **exit 0** |
+| `npx tsc --noEmit` (`dropflow-web`, `tsc` = `pnpm typecheck`) | **historical exit 0**; **K-11 current attempt FAILED only `@opennextjs/cloudflare` + `open-next.config` missing; removed-route references gone** |
 | `npx tsc -p tsconfig.build.json --noEmit` (`dropflow-api`, build config) | **exit 0** |
 | `npx nest build` (`dropflow-api`) | **success** |
-| `npx next build` (`dropflow-web`, production) | **success**; ~52 route entries; `/figmadesign`,`*new`,`/resourcesnew/series-a-funding-announcement`,`/integrationsnew/{contentful,sanity}`,`/integrationsnew [+7]`,`/resourcesnew [+6]` emitted; dashboard `◐` PPR + `instant=false` |
+| `npx next build` (`dropflow-web`, production) | **Historical baseline success** ~52 incl. removed `*new`; **K-11 re-check currently `MODULE_NOT_FOUND @opennextjs/cloudflare`; no current route table.** Source pages `37→20` (removed 18 `*new`); `/figmadesign` production `notFound`, retained source. dashboard PPR + `instant=false`. |
 | `npx tsc --noEmit` (`dropflow-api`, **full tsconfig incl. specs**) | **FAILS** `auth.service.spec.ts(29,35)` `Expected 0 args got 1`; `(112,41)` `mockResolvedValue` type. **Test-only; `nest build` + vitest OK; API has no `typecheck` script; `tsconfig.build` excludes `*spec.ts`.** |
 | `npx tsc --noEmit` (`dropflow-js-sdk`, its `typecheck` script!) | **FAILS** `tests/client.test.ts(84,45)` `TS2493 tuple [] no element 0`. **Test-only; vitest passes; `tsup` build emits.** verify-all doesn't run SDK typecheck. |
 | `pnpm`/`pnpm test`/`pnpm typecheck`/`pnpm build` | **CANNOT RUN** broken Corepack shim. Not an app defect. |
@@ -426,7 +428,7 @@ See §4-I. **`@dropflow/sdk`** IMPLEMENTED+VERIFIED locally (6 tests + built pac
 
 ### 10.2 Historical results (documented; NOT re-run; reconciliation in §11)
 
-- **API unit:** `PROJECT_STATUS` 7; audit-time 28/7; FINAL_REPORT 45/10; **current actual 78/13** (62/11 at audit + K-01 +1, M-01 +5, M-03 +10 applied this session); audit says "62 API tests" historical claim — **was true at audit (62/11); now 78/13.** 
+- **API unit:** `PROJECT_STATUS` 7; audit-time 28/7; FINAL_REPORT 45/10; **current actual 92/15** (62/11 at audit + K-01 +1, M-01 +5, M-03 +10, M-10 + L-01 +14 applied this session); audit says "62 API tests" historical claim — **was true at audit (62/11); now 92/15.** 
 - **Integration (local real DB + local storage, NOT run now):** `PROJECT_STATUS` **19/19 smoke + 7/7 authz**; audit §3.3 **smoke 25/25 + authz 8/8 + security-regressions 31/31 + rate-limit ALL**; user history **"integration smoke 25 / authz 8 / security 29 / rate-limit 1"**. `security-regressions` doc "31/31" vs history "29" vs verify-all no count. **None re-run; treat as historical.** 
 - **E2E:** `app.e2e-spec.ts`; historical Node24 E2E passed; **not re-run** (needs DB). **Playwright NOT completed / not installed.** 
 - **Node 24:** historical passed on v24.13.0; **current env Node v26.13.1; packageManager pnpm@10.20.0; @types/node24; pnpm broken.** 
@@ -436,7 +438,7 @@ See §4-I. **`@dropflow/sdk`** IMPLEMENTED+VERIFIED locally (6 tests + built pac
 
 ### 10.3 Coverage gaps (explicit)
 
-No browser E2E/Playwright; no real R2/S3; no real provider switch; no production DB/backup; no email; no multi-instance; no proxy; no CSRF test; no malformed-input hardening; no `@dropflow/react` tests; web has only formatter tests; no contract test against real backend for `/docs`; no a11y/visual; no load; no `LOG_LEVEL`. 
+No browser E2E/Playwright; no real R2/S3; no real provider switch; no production DB/backup; no email; no multi-instance; no proxy; no CSRF test; **M-10 malformed-input hardening implemented + unit/controller verified (no live PG/E2E);** no `@dropflow/react` tests; web has only formatter tests; no contract test against real backend for `/docs`; no a11y/visual; no load; no `LOG_LEVEL`. 
 
 ---
 
@@ -454,7 +456,7 @@ No browser E2E/Playwright; no real R2/S3; no real provider switch; no production
 | H8 | D-3 no org scope on `resolveStorageForConnection`, not defect | VERIFICATION_REPORT | query `id` only; internal callers | **CONFIRMED not-a-defect** |
 | H9 | D-4 legacy `region='auto'`, accepted | VERIFICATION_REPORT | migration line; resolver ignores stored | **CONFIRMED accepted + stale-env caveat** |
 | H10 | D-5 `forcePathStyle`, accepted | VERIFICATION_REPORT | `forcePathStyle: r2||endpoint` | **CONFIRMED accepted** |
-| H11 | 62 API tests | user history | **`npx vitest run` = 62/11 at audit; 78/13 now** (K-01 +1, M-01 +5, M-03 +10; applied this session) | **CONFIRMED at audit; updated** (vs 7/28/45 in docs; reconcile §10) |
+| H11 | 62 API tests | user history | **`npx vitest run` = 62/11 at audit; 92/15 now** (K-01 +1, M-01 +5, M-03 +10, M-10 + L-01 +14; applied this session) | **CONFIRMED at audit; updated** (vs 7/28/45 in docs; reconcile §10) |
 | H12 | Express 5.3.0 direct after Node24 startup failure | user history | `package.json express:5.3.0`, `nest build` ok | **CONFIRMED** (old VERIFICATION_REPORT "not started on Node20" superseded) |
 | H13 | Node 24 unit+E2E+startup+health passed | user history + audit | historical; **current env Node 26**; `nest build`; unit ok; **E2E not re-run; pnpm broken** | **PARTIAL — historical; not re-verified; Node version differs** |
 | H14 | Integration smoke 25 / authz 8 / security 29|31 / rate-limit 1 | user history + PROJECT_STATUS 19/7 + audit 25/8/31/all | **Multiple conflicting historical numbers; NOT re-run; not verified** |
@@ -496,11 +498,13 @@ No browser E2E/Playwright; no real R2/S3; no real provider switch; no production
 - **K-08 PARTIALLY IMPLEMENTED — account deletion is a flag; sessions not revoked; no hard delete; no email-change session revoke.** **P2** (P1 for GDPR). 
 - **K-09 BROKEN DOCS — API_CONTRACT says `df_secret` can manage projects; project mgmt is session-only; `forgot-password` 202 vs 200; `/auth/me` `{user}` vs bare; `web` `rotateApiKey` claimed-added not in `DashboardService`.** **P2.** 
 - **K-10 PARTIALLY IMPLEMENTED / NOT VERIFIED — production requires full `R2_*` factory + `STORAGE_ENCRYPTION_KEY` + prod `deployment_managed` needs `R2_*`; `isLocalStorageEnabled` false in prod; org needs active connected storage; K; no live verify.** **P0.** 
-- **K-11 HONESTY — fabricated `ASSET_RESPONSE_CODE` (`ast_…`,`prj_…`,`cdn.example.com`); `*new` fabricated Series-A $12M Northstar, Contentful/Sanity, changelog/careers; `/figmadesign` unrelated public demo; `src/mock`.** **P1.** 
-- **K-12 HONESTY — login dev hint `demo@dropflow.dev`/`demo12345` not env-gated.** **P1/P2.** 
+- **K-11 HONESTY — fabricated `ASSET_RESPONSE_CODE` (`ast_…`,`prj_…`,`cdn.example.com`); `*new` fabricated Series-A $12M Northstar, Contentful/Sanity, changelog/careers; `/figmadesign` unrelated public demo; `src/mock`.** **IMPLEMENTED, NOT VERIFIED production build.** **Fix:** removed **18 `*new` route entrypoints + experimental-only content** (`homenew`,`aboutnew`,`termsnew`,`pricingnew`,`privacypolicynew`,`contact-salesnew`,`cookiesnew`,`changelognew`,`careersnew`+slug,`integrationsnew`+slug,`resourcesnew`+slug,`404new`,`loginnew`,`signupnew`,`nonlinearnew`, incl. orphan route CSS/components/data), retained shared components + real routes; `/figmadesign` retained but **`notFound()` in production** (`NODE_ENV==='production'`; available development); removed `site-header` `/resourcesnew`; removed inaccurate `ASSET_RESPONSE_CODE`; corrected `HeroIsometric` fake `ast_89f2k19a→asset`; fabricated Series-A/Contentful/Sanity/changelog/careers + other unverified `*new` content removed; `src/mock` unchanged. **Verification:** `npx vitest run` **1/6 passed**; `npx tsc --noEmit` **FAILED only `@opennextjs/cloudflare` missing + `open-next.config`** (stale removed-route refs gone); `npx next build` **BLOCKED `MODULE_NOT_FOUND @opennextjs/cloudflare`; no production route table / render checks**; safe repo scans no removed route/fabricated strings. **No** live DB/provider/browser; no migration; no `src/mock`. Was P1. 
+- **K-12 HONESTY — login dev hint `demo@dropflow.dev`/`demo12345` not env-gated.** **IMPLEMENTED, NOT VERIFIED production render.** **Fix:** `/login` local development account hint wrapped `process.env.NODE_ENV === 'development'`; contents + `demo@dropflow.dev`, `demo12345`, `node test/seed-dev.mjs`, `dropflow-api` unchanged; production `/login` omits hint; no auth/signup/session/credential change. **Verification:** shared `npx vitest run` **1/6**; no Playwright/production render; production `npx next build` **BLOCKED `@opennextjs/cloudflare` not installed**; no production HTML check; no seed. Was P1/P2. 
 - **K-13 BROKEN — `db:seed` → nonexistent `src/database/seed.ts`; `migration README` wrong paths; `dropflow-api` README claims committed `.env` + nothing built; `PROJECT_STATUS` stale; `migration:revert` data-destructive.** **P1.** 
+- **M-10 — Request-boundary validation (malformed UUIDs, invalid optional `projectId`, `CreateProjectDto.organizationId`, `limit`/`offset` non-integer → `500`).** **IMPLEMENTED + VERIFIED** (unit/controller-level + `npx tsc -p tsconfig.build.json --noEmit` + `npx nest build`; **not live PostgreSQL / production / browser E2E**; no migrations/DB ops; no API contract change for valid requests). **Fix:** `ParseUUIDPipe` on all identified unvalidated UUID `@Param` + optional `@Query('projectId')`; `@IsString` + `@IsNotEmpty` + `@IsUUID` on `CreateProjectDto.organizationId`; `ParseIntPipe({optional:true})` `limit`/`offset`; `ParseIntPipe` regex `^-?\d+$` + `isFinite`, optional; `limit` `1.5`/`Infinity`/`NaN`/`abc`→`400`. Reject invalid→`400 validation_error`; valid UUID non-member→existing `not_found`; `sort`/`mimeType`/`search` unchanged. **Pagination:** `limit` default 24 min1 max100; `offset` default0 min0; `Math.trunc` + `Number.isFinite` defensive; `take(limit+1)`; `hasMore`;`nextCursor`. **`ParseUUIDPipe` already on `storage-connections.controller.ts` preserved.** **Was P1; now complete.** 
+- **L-01 — Ownership-transfer body (`memberId`) validation.** **IMPLEMENTED + VERIFIED** (DTO/controller-level + build verification; **not live PostgreSQL / production / browser E2E**; no migration; `transferOwnership` service + authorization unchanged incl. M-01). **Fix:** `TransferOwnershipDto` `@IsString` + `@IsNotEmpty` + `@IsUUID` `memberId!: string`; controller `@Body() dto: TransferOwnershipDto`; `@Param('id', new ParseUUIDPipe())` org; `forbidNonWhitelisted` rejects extra; missing/malformed `memberId`→`400`; valid UUID + non-member→`not_found`. No service/auth change. **Was P1; now complete.** 
 
-**Open findings carried from in-repo `PRODUCTION_READINESS_AUDIT.md` (re-verified in current source; not re-run live):** **M-01** owner self-demotion **fixed (not re-run live);** **M-03** member key mgmt **fixed (not re-run live);** **M-04** checksum stored not verified; **M-07** no dashboard auth gate; **M-08** no audit log + shared admin; **M-09** no per-account brute force + bcrypt-before-uniqueness + no complexity; **M-10** malformed UUID/pagination → `500`; **M-11** SDK no upload timeout; **M-12** lint/audit (web; `shadcn`; API full-tsc test-only; SDK `typecheck` test-only; React no tests; no CI); **M-13** re-completing deleted upload returns deleted asset; **M-14** plan limits + `requestCount=0` + plan not settable; **L-01** ownership transfer no DTO; **L-02** no security headers/CSP + `LOG_LEVEL` unused + no `no-store` + query-string logs; **L-03** signed-PUT 15-min overwrite; **L-05** secret in browser; **L-06** React package; **L-07** pgcrypto; **L-08** email verification not required. **(M-01,M-02,M-03,M-05,M-06 + C-01 + H-01..H-10 fixed; storage D-1 fixed; note in-repo 2026-11-18 audit originally listed M-01/M-03 open; this doc records them fixed in current source, not re-run live.)** 
+**Open findings carried from in-repo `PRODUCTION_READINESS_AUDIT.md` (re-verified in current source; not re-run live):** **M-01** owner self-demotion **fixed (not re-run live);** **M-03** member key mgmt **fixed (not re-run live);** **M-04** checksum stored not verified; **M-07** no dashboard auth gate; **M-08** no audit log + shared admin; **M-09** no per-account brute force + bcrypt-before-uniqueness + no complexity; **M-10** malformed UUID/pagination **fixed (`400`, was `500`);** **M-11** SDK no upload timeout; **M-12** lint/audit (web; `shadcn`; API full-tsc test-only; SDK `typecheck` test-only; React no tests; no CI); **M-13** re-completing deleted upload returns deleted asset; **M-14** plan limits + `requestCount=0` + plan not settable; **L-01** ownership-transfer `memberId` **fixed (`@IsUUID` + `@IsNotEmpty` DTO);** **L-02** no security headers/CSP + `LOG_LEVEL` unused + no `no-store` + query-string logs; **L-03** signed-PUT 15-min overwrite; **L-05** secret in browser; **L-06** React package; **L-07** pgcrypto; **L-08** email verification not required. **(M-01,M-02,M-03,M-05,M-06,M-10 + C-01 + H-01..H-10 + L-01 fixed; storage D-1 fixed; note in-repo 2026-11-18 audit originally listed M-01/M-03/M-10/L-01 open; this doc records them fixed in current source; unit/controller + build verified; not re-run live.)** 
 
 **Unresolved risks (R-01..R-10)** not confirmed exploitable; need live infra: **R-01 CSRF**; **R-02 R2 content-type**; **R-03 R2 bucket CORS**; **R-04 proxy/XFF**; **R-05 DB TLS**; **R-06 closed-by-decision private+signed**; **R-07 email deliverability/abuse**; **R-08 malware**; **R-09 multi-instance throttle**; **R-10 `AbortSignal.any`.** Plus key-rotation-not-wired, DNS-rebinding, `keyVersion` unused for decrypt, no RLS, no `not-found`, no global error boundary (verify), `*new`/figmadesign, `AGENTS.md` Observe not registered. 
 
@@ -560,14 +564,14 @@ No browser E2E/Playwright; no real R2/S3; no real provider switch; no production
 - [ ] **P0-6 Provider switching without migration verified.** activate other connection; existing reads pinned; nothing copied/deleted. **Not runtime-tested; needs two real connections.** **P0.**
 - [ ] **P0-7 Core upload + asset pipeline verified end-to-end on real stack + production-like DB.** init→PUT→complete→signed download→delete; idempotent; quota; reaper; orphan; `storage_connection_*`. **Not re-run; needs live.** **P0.**
 - [ ] **P0-8 Database migration safety.** 4 migrations; `synchronize:false`; **backup→restore→migrate drill on a copy; migration-4 backfill `RAISE EXCEPTION`; `RESTRICT`; `migration:revert` data-destructive; `db:seed` broken; no production backup.** **P0.**
-- [ ] **P0-9 Tenant isolation + authorization not broken.** org/project scope; secret-vs-public; `SessionAuthGuard`; `assert*`; **C-01 fixed; M-01 owner-demotion fixed; M-03 key-mgmt fixed; not re-run live; no RLS.** **P0.**
+- [ ] **P0-9 Tenant isolation + authorization not broken.** org/project scope; secret-vs-public; `SessionAuthGuard`; `assert*`; **C-01 fixed; M-01 owner-demotion fixed; M-03 key-mgmt fixed; M-10 request-boundary validation fixed; L-01 ownership-transfer DTO fixed; not re-run live; no RLS.** **P0.**
 - [ ] **P0-10 Session cookie/CORS correct in production.** `secure`,`httpOnly`,`SameSite=lax`,`path=/`,`df_session`,`FRONTEND_URL`, credentials only frontend; HTTPS; `TRUST_PROXY`; `sha256`. **P0.**
 - [ ] **P0-11 No credential exposure.** provider creds encrypted + never returned/logged; `df_secret` hashed + once; session hashed; no `NEXT_PUBLIC_*` secret; no `.env`. **P0.**
 - [x] **P0-12 K-01 `PATCH /auth/profile` name no-op.** **Fixed:** `name`→`fullName`; real (unmocked-`updateProfile`) regression test; no live PG/browser verification. **P0/P1 → complete (K-01).**
 - [ ] **P0-13 Production storage fallback/local adapter not active.** `isLocalStorageEnabled` false prod; no `/v1/local-storage`. **P0.**
 - [ ] **P0-14 Rate limiting not broken behind proxy.** `TRUST_PROXY`; shared store; no `/health` throttle; not P0-security but P0-launch for abuse; **flag.** **P0/P1.**
 - [ ] **P0-15 Terms/Privacy + data handling before real customer data.** drafts currently; no processor agreement; account deletion flag-only; **P0 for charging/PII; controlled free can defer.** **Decision.** **P0/P1.**
-- [ ] **P0-16 Confirm nothing claims external provider works.** no fabricated; **K-11 `*new` fabricated; `/docs`; `ASSET_RESPONSE_CODE`; `api.dropflow.dev`.** **P0 for honesty; remove.** **P0/P1.**
+- [ ] **P0-16 Confirm nothing claims external provider works.** no fabricated; **K-11 `*new` removed + `/figmadesign` production-fenced + `ASSET_RESPONSE_CODE` removed + fabricated Series-A/Contentful/Sanity/changelog removed; K-12 production hint gated; `/docs` + `api.dropflow.dev` separate; source scans clean; production verification pending.** **P0 for honesty.** **P0/P1.**
 
 **Re-affirmed already-fixed P0 code items (don't regress):** C-01,H-01,H-02,H-03,H-04,H-05,H-06,H-07,H-08,H-09,H-10,M-02,M-05,M-06,D-1. 
 
@@ -578,15 +582,15 @@ No browser E2E/Playwright; no real R2/S3; no real provider switch; no production
 - [ ] **P1-1 K-01** name→fullName + real (unmocked) test **done**; **web settings verify pending** (no frontend change / no browser E2E; K-01 finding itself complete).
 - [ ] **P1-2 K-02/K-03** wire email provider **and** add `/forgot-password`,`/reset-password`,`/verify-email` web routes + calls; verify; at least gate **or** clearly document email verification as informational (L-08 decision).
 - [ ] **P1-3 K-04/K-09** correct `/docs`, API_CONTRACT, READMEs, `db:seed`, `migration README`, `PROJECT_STATUS`, `verify-all` count, `NEXT_PUBLIC_*`, `/auth/me`, `df_public`, SDK methods, `onProgress`.
-- [ ] **P1-4 K-11** remove `*new` duplicates + `/figmadesign` from production routing (or fence/noindex); remove fabricated Series-A/Contentful/Sanity/changelog; gate dev-credentials hint; fabricated `ASSET_RESPONSE_CODE`; `src/mock`. 
+- [x] **P1-4 K-11** removed `*new` + `/nonlinearnew`; `/figmadesign` production `notFound()` retained source; removed unsupported Series-A/Contentful/Sanity/changelog/careers + other fabricated experimental content; `ASSET_RESPONSE_CODE` removed; `HeroIsometric` fake id corrected. `src/mock` retained unchanged. **Implemented; production build verification blocked `@opennextjs/cloudflare`.** 
 - [ ] **P1-5 Commit work on a branch** (nothing committed; dirty tree); separate unrelated; `git status` clean; no secrets. 
-- [ ] **P1-6 Core dashboard journeys verified** (login→project→key→upload→asset→delete→usage→settings→logout) real API + **Playwright**; **M-07 auth gate; K-07 cache clear; M-10 400s; useful error/loading/empty; no `[object Object]`; K-06.** 
-- [ ] **P1-7 Projects + org membership + API keys verified** incl. roles; **M-01 + M-03 fixed (not re-run live); L-01; disabled project; safe delete; browser/E2E verify pending.** 
+- [ ] **P1-6 Core dashboard journeys verified** (login→project→key→upload→asset→delete→usage→settings→logout) real API + **Playwright**; **M-07 auth gate; K-07 cache clear; M-10 fixed (400 vs 500; controller+unit); useful error/loading/empty; no `[object Object]`; K-06.** 
+- [ ] **P1-7 Projects + org membership + API keys verified** incl. roles; **M-01 + M-03 + L-01 fixed (not re-run live); M-10 fixed (unit/controller + build); disabled project; safe delete; browser/E2E verify pending.** 
 - [ ] **P1-8 Customer storage configuration verified** + **frontend storage UI verified**; `STORAGE_ENCRYPTION_KEY`; `test`; `activate`; `disconnect`; `force`; `deployment_managed`; D-*; **no migration on switch.** 
 - [ ] **P1-9 Deployment + health + secrets + `TRUST_PROXY` + `FRONTEND_URL` + CORS + secure cookie + `NODE_ENV=production` + `LOG_LEVEL`.** 
 - [ ] **P1-10 M-08 audit log** sensitive actions; admin hardening; `ADMIN_SECRET`. 
 - [ ] **P1-11 M-09** per-account+IP; check duplicate before bcrypt; shared store. 
-- [ ] **P1-12 M-10 + L-01** `ParseUUIDPipe`/validated query/pagination → `400`. 
+- [x] **P1-12 M-10 + L-01** `ParseUUIDPipe`, `@IsUUID` + `@IsNotEmpty`, `ParseIntPipe`, validated query/pagination → `400`; **IMPLEMENTED + VERIFIED unit/controller + `npx tsc -p tsconfig.build.json --noEmit` + `npx nest build`. No live PG/production/browser E2E; no migrations/DB; no valid-request contract change.** 
 - [ ] **P1-13 M-11** SDK upload timeout; abort; retry. 
 - [ ] **P1-14 M-12** fix web lint; `shadcn`→dev; fix API full-tsc test-only + SDK `typecheck` test-only; React tests; **CI lint+test+build+audit+typecheck; no high/critical prod advisories; fix pnpm shim or document `npx`; `pnpm --frozen-lockfile`.** 
 - [ ] **P1-15 M-13** filter `deletedAt`. 
@@ -598,7 +602,7 @@ No browser E2E/Playwright; no real R2/S3; no real provider switch; no production
 - [ ] **P1-21 Backups + rollback**; migration on backup; no `migration:revert` blindly. 
 - [ ] **P1-22 Playwright E2E** (not completed; not installed) + `app.e2e` with DB; `verify-all`. 
 - [ ] **P1-23 `@dropflow/react`** (if selling): tests; `node_modules`; `file:`→semver; `L-05`; publish. 
-- [ ] **P1-24 K-07/K-05/K-08/K-12.** 
+- [ ] **P1-24 K-07/K-05/K-08.** **K-12 done** (development-only hint; production render verification pending); K-07/K-05/K-08 unchanged. 
 - [ ] **P1-25 `api.dropflow.dev` / `DEFAULT_BASE_URL`** real or `baseUrl`. 
 
 ---
@@ -620,11 +624,11 @@ No browser E2E/Playwright; no real R2/S3; no real provider switch; no production
 
 **Track A — code correctness (fast, no infra; can start now; don't block on infra)**
 1. **K-01** name→fullName + test **done.** 
-2. **K-11/K-04/K-09/K-13** remove `*new`/`figmadesign` + fabricated + gate dev hint + fix `/docs`/READMEs/`db:seed`/migration README/`PROJECT_STATUS`/verify-all count. 
-3. **M-10 + L-01** validated params/query + pagination. 
+2. **K-11 done** `*new` removed; `/figmadesign` production-fenced; fabricated removed; **K-12 done** dev hint development-only; production build pending `@opennextjs/cloudflare`. **K-4/K-9/K-13 separate** correct `/docs` + `/docs`, API_CONTRACT, READMEs, `db:seed`, `migration README`, `PROJECT_STATUS`, `verify-all` count. 
+3. **M-10 + L-01** validated params/query + pagination **done.** 
 4. **K-07/K-05/K-06** logout cache clear + `cachedProjectId` + sessions + `message[]`. 
 5. **M-13** `deletedAt`. 
-6. **M-03 + M-01 + L-01** roles + ownerless invariant. 
+6. **M-03 + M-01** roles **done**; **ownerless invariant + DB constraint** (app-level M-01 fixed; no DB invariant; not re-run live). L-01 ownership-transfer DTO **done**; see M-10 + L-01. 
 7. **K-10 decision** + prod storage/`R2_*`/`STORAGE_ENCRYPTION_KEY` + prod `deployment_managed` clarify. 
 8. **M-12** lint + fix test-only type errors + CI; fix pnpm. 
 
@@ -651,7 +655,7 @@ No browser E2E/Playwright; no real R2/S3; no real provider switch; no production
 **Controlled-launch MVP-0 is reached when ALL are true (no untested-completed):**
 
 - [ ] **K-01 fixed;** core dashboard journeys work on staging with real API (no fake success; no `[object Object]`; no fabricated content/routes). 
-- [ ] **`npx vitest` API 78 + web + SDK + `nest build` + `next build` + `tsc` green on clean checkout; `npx tsc -p tsconfig.build.json`; `npx tsc` SDK excl tests; no regressions; pnpm shim resolved or `npx` documented.** 
+- [ ] **`npx vitest` API 92 + web + SDK + `nest build` + `next build` + `tsc` green on clean checkout; `npx tsc -p tsconfig.build.json`; `npx tsc` SDK excl tests; no regressions; pnpm shim resolved or `npx` documented.** 
 - [ ] **Production boots** with validated env; `NODE_ENV=production`; secrets; no local storage; `/health` 200; `FRONTEND_URL`; `TRUST_PROXY`; secure `df_session`; CORS. 
 - [ ] **Real storage** (R2 or S3) end-to-end incl. bucket CORS, private + signed, `ContentLength`, `verifyConnection`, **provider switch without migration**, pinning, `RESTRICT`, credential secrecy, `STORAGE_ENCRYPTION_KEY`, org isolation. 
 - [ ] **Real email** verify + reset working; FE routes. 
@@ -671,7 +675,7 @@ No browser E2E/Playwright; no real R2/S3; no real provider switch; no production
 
 **Assumptions made (flag for confirmation):** MVP = **free controlled launch** unless told otherwise; **not** claiming any external provider works; in-repo 2026-11-18 audit findings are accurate *history*, current source re-checked; historical test numbers not re-run; `@dropflow/sdk` `api.dropflow.dev` is a placeholder; `motion` not `framer-motion`; no billing expected; production = Nest + Postgres + R2/S3 + Next + HTTPS; `pnpm` intended but shim broken; Node24 intended (env Node26). 
 
-**Risks:** single shared `ADMIN_SECRET`; no audit log; in-memory throttle; no CSRF; `SameSite=lax` cross-subdomain; no security headers; no RLS (app-level); `M-10` 500s; `M-13`; `M-04` unverified checksum; `L-03`; `K-10` prod-R2 requirement vs customer-storage; key rotation not wired; `keyVersion` unused; DNS rebinding; no email; no backups; no observability; huge open M-*; dirty uncommitted tree; docs stale; `*new`/fabricated; `requestCount=0`; plan not settable; Node/pnpm env. 
+**Risks:** single shared `ADMIN_SECRET`; no audit log; in-memory throttle; no CSRF; `SameSite=lax` cross-subdomain; no security headers; no RLS (app-level); `M-10` malformed-input no longer `500` (fixed); `M-13`; `M-04` unverified checksum; `L-03`; `K-10` prod-R2 requirement vs customer-storage; key rotation not wired; `keyVersion` unused; DNS rebinding; no email; no backups; no observability; huge open M-*; dirty uncommitted tree; docs stale; `*new`/fabricated; `requestCount=0`; plan not settable; Node/pnpm env. 
 
 **Unresolved questions / DECISIONS NEEDED (blocker for some P0/P1):**
 1. **Storage model in production?** Require full `R2_*` deployment-managed (current) **vs** allow customer-storage-only (requires code review/relax factory) **vs** which is primary? (K-10). 
@@ -757,7 +761,7 @@ No browser E2E/Playwright; no real R2/S3; no real provider switch; no production
 
 ### Tests
 
-API **13 `*.spec.ts` / 78** (app.controller, auth.service, mail.service, mime-policy, api-key-auth, encryption, projects.service, endpoint-policy, local-storage.service, storage-resolver.service, storage-connections.service, **organizations.service**, **api-keys.service**; incl. D-1, M-01, M-02, M-03, K-01, mime 8, encryption 5, resolver 7, `validation_error`, etc.; was 11/62 at audit + K-01 +1, M-01 +5, M-03 +10). `test/app.e2e-spec.ts`. Integration `.mjs` (25/8/31/all historical; **not re-run**). Web **1 `format.test.ts`/6**. SDK **1 `client.test.ts`/6** + `consumer-check`. React **0**. `format`, `mime`, `encryption`, `crypto`, `endpoint-policy`, `local-storage`, `storage-resolver`, `storage-connections`, `api-key-auth`, `auth`, `mail`, `projects`, `app`.
+API **15 `*.spec.ts` / 92** (app.controller, auth.service, mail.service, mime-policy, api-key-auth, encryption, projects.service, endpoint-policy, local-storage.service, storage-resolver.service, storage-connections.service, **organizations.service**, **api-keys.service**, **request-validation**, **assets.service**; incl. D-1, K-01, M-01, M-02, M-03, **M-10**, **L-01**, mime 8, encryption 5, resolver 7, `validation_error`, etc.; was 11/62 at audit + K-01 +1, M-01 +5, M-03 +10, M-10 + L-01 +14). `test/app.e2e-spec.ts`. Integration `.mjs` (25/8/31/all historical; **not re-run**). Web **1 `format.test.ts`/6**. SDK **1 `client.test.ts`/6** + `consumer-check`. React **0**. `format`, `mime`, `encryption`, `crypto`, `endpoint-policy`, `local-storage`, `storage-resolver`, `storage-connections`, `api-key-auth`, `auth`, `mail`, `projects`, `app`.
 
 ### Spec-vs-repo reconciliation (from conversation)
 
@@ -775,4 +779,4 @@ This is an **audit + roadmap only**. **No source was modified. No dependencies i
 
 1. **K-01 + M-01 + M-03 done** (K-01 name→fullName + test; M-01 owner self-demotion blocked; M-03 key-mgmt admin; not re-run live). **Next: honesty cleanup** (K-11 remove `*new`/`figmadesign` + fabricated Series-A/Contentful/Sanity; K-12 gate dev hint; K-04 fix `/docs`; K-13 `db:seed`/migration-README/`PROJECT_STATUS`/`dropflow-api` README; K-09; verify web settings/no browser E2E). *(Small, safe, high-trust; no infra needed.)* 
 2. **Resolve production blockers + provision staging infra & verify (P0):** commit work on a branch; make storage/email/hosting **decisions (§20)**; provide **`STORAGE_ENCRYPTION_KEY` + `SESSION_SECRET` + `ADMIN_SECRET` + `DATABASE_URL`(+TLS) + `FRONTEND_URL` + `TRUST_PROXY` + `R2_*`** (or customer-storage-only); **production Postgres + verified backup→restore + apply 4 migrations on a backed-up copy**; **real email provider + `/forgot-password`,`/reset-password`,`/verify-email` frontend**; fix **`pnpm` shim / `npx` + Node24**. 
-3. **Staging verification against real infra (P0 gate; no live testing done):** real **R2 or AWS S3** end-to-end (signed PUT/`ContentLength`/`ContentType`, HEAD, signed GET, DELETE, **`verifyConnection`**, **bucket CORS**, private bucket, **customer-storage isolation + AES-256-GCM**, **provider switch without migration**, `storage_connection_*`, orphan/reaper); **`GET /health`; secure `df_session` + CORS on real HTTPS**; **M-01/M-03 fixed + not re-run live; M-10 not broken**; then add **Playwright** E2E for core journeys + `app.e2e`, re-run safe suites on a disposable DB (with approval), and update this document. **Do not start implementing until approved.**
+3. **Staging verification against real infra (P0 gate; no live testing done):** real **R2 or AWS S3** end-to-end (signed PUT/`ContentLength`/`ContentType`, HEAD, signed GET, DELETE, **`verifyConnection`**, **bucket CORS**, private bucket, **customer-storage isolation + AES-256-GCM**, **provider switch without migration**, `storage_connection_*`, orphan/reaper); **`GET /health`; secure `df_session` + CORS on real HTTPS**; **M-01/M-03 + M-10 + L-01 fixed + not re-run live; M-10 invalid-input `400` verified;** then add **Playwright** E2E for core journeys + `app.e2e`, re-run safe suites on a disposable DB (with approval), and update this document. **Do not start implementing until approved.**

@@ -3,7 +3,7 @@
 Status: **implemented and verified** (approval received 2026-11-19).
 Last updated: 2026-11-19
 
-Implementation is complete at `dropflow-web/src/app/figmadesign/`. See section C for verification evidence.
+Implementation is retained at `dropflow-web/src/app/figmadesign/`. See section C for historical verification evidence. **Production fence:** `dropflow-web/src/app/figmadesign/page.tsx` calls `notFound()` when `NODE_ENV === 'production'`; `/figmadesign` is blocked in production and remains available in development. Implementation, CSS, components, data, and layout are not deleted.
 
 > **Update:** a Figma personal access token was provided. Read-only REST calls succeeded. The full file tree, exact geometry, text styles, colours and rendered frames are now verified. MCP remains unavailable, but it is no longer the blocker.
 
@@ -61,7 +61,7 @@ This document has two parts:
 | Interactions | Search filters 15 rows → 1 for "Dark Mode"; New feature adds a row; selection toggling and details toggle wired; no console errors |
 | `pnpm exec tsc --noEmit` | No errors in `figmadesign` (two pre-existing SDK errors resolved by building `@dropflow/sdk` locally) |
 | `pnpm exec eslint src/app/figmadesign` | Clean |
-| `pnpm build` | Passes; `/figmadesign` is prerendered as static content |
+| `pnpm build` | **Historical (before K-11 production fence):** passes; `/figmadesign` prerendered. **K-11 re-check:** `npx next build`; `/figmadesign` blocked in production, retained in development. |
 | `git status` | Only `FIGMADESIGN_PENDING.md` and `dropflow-web/src/app/figmadesign/` are untracked; no other project files modified |
 
 Note: building `@dropflow/sdk` locally generated gitignored `dist/` output and refreshed the web install, which was necessary for the full production build to pass.
@@ -80,7 +80,7 @@ Ordered. Steps 1–7 are complete. **Step 8 (revoke the Figma token) is still ou
 | 4 | Build `src/app/figmadesign/` per the report's component hierarchy: 256px sidebar, 1025px content, 320px details pane, 64px header, 48px rows, radius 8 | 8 | Implementer | Step 3 |
 | 5 | Populate the 19 verified tasks, sidebar sections/footer, property rows, tags, attachments and discussion with the exact Figma text | 8 | Implementer | Step 4 |
 | 6 | Apply the chosen avatar strategy and interaction scope | 2, 4, 5 | Implementer | Steps 1, 5 |
-| 7 | Verify: `pnpm install --frozen-lockfile`, `pnpm exec tsc --noEmit`, `pnpm exec eslint src/app/figmadesign`, open `/figmadesign`, check console and layout against `figma-design-frame.png` | all | Implementer | Step 6 |
+| 7 | Verify: `pnpm install --frozen-lockfile`, `pnpm exec tsc --noEmit`, `pnpm exec eslint src/app/figmadesign`, open `/figmadesign` in **development** (blocked in production by K-11), check console and layout against `figma-design-frame.png` | all | Implementer | Step 6 |
 | 8 | Revoke the Figma personal access token | 9 | Product owner | Step 7 |
 
 Note: `pnpm exec tsc --noEmit` currently has two pre-existing errors in `dropflow-web/src/app/(dashboard)/dashboard/uploads/page.tsx` because the local `@dropflow/sdk` has no built `dist`. These are unrelated to `/figmadesign`.

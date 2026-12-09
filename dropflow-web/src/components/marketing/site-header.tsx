@@ -15,7 +15,6 @@ const navLinks = [
   { href: "/how-it-works", label: "How it works" },
   { href: "/docs", label: "Documentation" },
   { href: "/pricing", label: "Pricing" },
-  { href: "/resourcesnew", label: "Resources" },
 ];
 
 export function SiteHeader() {

@@ -18,12 +18,14 @@ export default function LoginPage() {
       <div className="mt-8">
         <AuthForm mode="login" />
       </div>
-      <div className="mt-6 rounded-lg border border-dashed bg-muted/40 p-4 text-xs text-muted-foreground">
-        <p className="font-medium text-foreground">Local development account</p>
-        <p className="mt-1">Email: <code className="font-mono">demo@dropflow.dev</code></p>
-        <p>Password: <code className="font-mono">demo12345</code></p>
-        <p className="mt-1">Run <code className="font-mono">node test/seed-dev.mjs</code> in dropflow-api to create it.</p>
-      </div>
+      {process.env.NODE_ENV === 'development' && (
+        <div className="mt-6 rounded-lg border border-dashed bg-muted/40 p-4 text-xs text-muted-foreground">
+          <p className="font-medium text-foreground">Local development account</p>
+          <p className="mt-1">Email: <code className="font-mono">demo@dropflow.dev</code></p>
+          <p>Password: <code className="font-mono">demo12345</code></p>
+          <p className="mt-1">Run <code className="font-mono">node test/seed-dev.mjs</code> in dropflow-api to create it.</p>
+        </div>
+      )}
       <p className="mt-6 text-center text-sm text-muted-foreground">
         New to Dropflow?{" "}
         <Link

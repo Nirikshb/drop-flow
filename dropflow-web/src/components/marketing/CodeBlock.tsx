@@ -25,18 +25,6 @@ async function uploadAsset(file: File) {
   return asset;
 }`;
 
-/** Realistic JSON asset response, shaped per the SDK's verified `Asset` type. */
-export const ASSET_RESPONSE_CODE = `{
-  "id": "ast_89f2k19a",
-  "projectId": "prj_3s1a",
-  "url": "https://cdn.example.com/prj_3s1a/avatar.webp",
-  "originalFilename": "avatar.webp",
-  "mimeType": "image/webp",
-  "sizeBytes": 248000,
-  "status": "completed",
-  "createdAt": "2026-11-23T12:00:00Z"
-}`;
-
 const KEYWORDS = new Set([
   "import",
   "from",

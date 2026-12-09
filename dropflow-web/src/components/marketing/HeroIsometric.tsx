@@ -50,7 +50,7 @@ function boxCenter(box: IsoBox): { x: number; y: number } {
 /**
  * Stacked isometric planes (bottom → top):
  *   Plane 1 (bottom): Customer Storage Bucket — AWS S3 / Cloudflare R2, raw bytes.
- *   Plane 2 (middle): Dropflow Control Plane — keys, upload state, `ast_89f2k19a`.
+ *   Plane 2 (middle): Dropflow Control Plane — keys, upload state, asset.
  *   Plane 3 (top):    Client Application — `@dropflow/sdk` initiating upload.
  */
 const STORAGE: IsoBox = { a: 0, b: 0, w: 190, d: 100, h: 55, z: 0 };
@@ -220,7 +220,7 @@ export function HeroIsometric() {
           Dropflow control plane
         </text>
         <text x={25.98} y={-36} textAnchor="middle" fill="#52525B" fontFamily="var(--font-geist-mono)" fontSize={11}>
-          ast_89f2k19a
+          asset
         </text>
         <text x={38.97} y={37.5} textAnchor="middle" fill="#09090B" fontFamily="var(--font-geist-sans)" fontSize={12} fontWeight={600}>
           Customer storage bucket

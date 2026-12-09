@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { DM_Sans, Inter } from "next/font/google";
+import { notFound } from "next/navigation";
 import { IssueTracker } from "./_components/issue-tracker";
 import "./figmadesign.css";
 
@@ -21,6 +22,8 @@ export const metadata: Metadata = {
 };
 
 export default function FigmaDesignPage() {
+  if (process.env.NODE_ENV === "production") notFound();
+
   return (
     <div className={`${inter.variable} ${dmSans.variable}`}>
       <IssueTracker />

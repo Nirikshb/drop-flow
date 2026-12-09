@@ -58,7 +58,7 @@ Label key: **IMP** = implemented and verified in code/tests; **PART** = partiall
 | Soft delete + storage cleanup + usage event | IMP | `DELETE /v1/assets/:id` |
 | Signed download URLs, 15-min TTL | IMP | `DOWNLOAD_URL_TTL_SECONDS = 900` |
 | Dashboard asset library (grid/list, search, filters, sort, delete) | IMP | `/dashboard/assets` |
-| Figma-style asset library (`/figmadesign`) | IMP (Phases A–B.5) | table, details, delete; uncommitted locally at audit time |
+| Figma-style asset library (`/figmadesign`) | IMP (Phases A–B.5); production-fenced (K-11) | table, details, delete; retained in source; `notFound()` in production; available in development |
 | Bulk delete / bulk operations | MISS | |
 | Asset versioning / history | MISS | soft-deleted rows exist but no history API |
 | Public asset URLs / CDN delivery | MISS by design | private bucket + signed URLs only |

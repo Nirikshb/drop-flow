@@ -14,7 +14,7 @@ You gave us two website designs to copy the style and sections from:
 The rules you gave were:
 
 - Do **not** change or break the existing Dropflow pages.
-- Put every new page on a **new route** whose name ends in `new` (example: `/homenew`).
+- Keep experimental `*new` routes out of production routing; removed experimental routes are not production pages.
 - Make each page look like the design that was given, but use the Dropflow design system and colours where possible.
 - Commit and push each page separately.
 - Later, replicate the Nonlinear page exactly as a new dark page.
@@ -23,41 +23,15 @@ The rules you gave were:
 
 ## 2. What was built and on which route
 
-All of these are **new** files and new routes. The old pages (`/`, `/pricing`, `/login`, `/signup`, `/dashboard/*`, `/docs`, `/features`, etc.) were not changed.
+Experimental `*new`, `/nonlinearnew`, and `/figmadesign` production rendering are no longer part of the production surface. `/figmadesign` is retained in source but blocked in production; it remains available in development. 
 
-### Pages from the InTheWork template
+### Legitimate routes
 
-| Route | What is on it |
-|---|---|
-| `/homenew` | Hero, pain-point statistics, comparison table, AI feature bento grid, role tabs, testimonials, value metrics, pricing teaser, FAQ, final CTA |
-| `/pricingnew` | Three plans (Free / Pro / Business), monthly–annual toggle, full feature comparison table, pricing FAQ, enterprise callout |
-| `/integrationsnew` | Search and filter directory of integrations (CMS, Ecommerce, Productivity, Automation) |
-| `/integrationsnew/[slug]` | Detail template for one integration, with setup steps and related integrations |
-| `/careersnew` | Job list with filters for department, location and work arrangement |
-| `/careersnew/[slug]` | Job detail page with responsibilities, requirements and an Apply button |
-| `/resourcesnew` | Reports, news, announcements and guides, with filters and a newsletter preview form |
-| `/resourcesnew/[slug]` | Full article page with table of contents and related posts |
-| `/changelognew` | Timeline of product releases |
-| `/privacypolicynew` | Privacy Policy (clearly marked as a draft template) |
-| `/termsnew` | Terms of Service (clearly marked as a draft template) |
-| `/cookiesnew` | Cookie Policy (clearly marked as a draft template) |
-| `/404new` | Custom "page not found" page with links to the main new routes |
-| `/aboutnew` | About us: story, values, timeline, team and statistics |
-| `/contact-salesnew` | Contact sales form (preview only — it does not save anything) |
-| `/loginnew` | Login page using the real Dropflow login form |
-| `/signupnew` | Sign-up page using the real Dropflow sign-up form |
-
-### Nonlinear replica
-
-| Route | What is on it |
-|---|---|
-| `/nonlinearnew` | A dark standalone page that copies the Nonlinear Calendar design: hero with a calendar mockup, logo strip, feature cards, numbered Plan/Schedule/Focus/Sync tabs, statistics, "calmer week" cards, four calendar views, testimonials, blog cards, FAQ and final CTA |
-
-This page uses its own dark layout, so it does not show the normal Dropflow header or footer.
+Routes include `/`, `/docs`, `/features`, `/how-it-works`, `/pricing`, `/contact`, `/terms`, `/privacy`, `/about`, `/login`, `/signup`, and `/dashboard/*`. 
 
 ### Helpful links
 
-Every new page has a small **"Template pages"** strip near the bottom with links to all the other new pages. You can use it to move between them quickly.
+Check only legitimate routes; removed experimental routes are not production pages. 
 
 ---
 
@@ -88,37 +62,14 @@ Quick check that all three are alive:
 
 ```powershell
 (Invoke-WebRequest -UseBasicParsing http://127.0.0.1:3011/health).StatusCode   # expect 200
-(Invoke-WebRequest -UseBasicParsing http://127.0.0.1:3000/homenew).StatusCode   # expect 200
+(Invoke-WebRequest -UseBasicParsing http://127.0.0.1:3000).StatusCode      # expect 200
 ```
 
 > Note: port 3001 is sometimes used by another project on this computer. That is why the API uses port 3011.
 
 ### Step 2 — Look at the pages in a browser
 
-Open these addresses and check that each page loads, looks right, and that the interactive parts work:
-
-```
-http://127.0.0.1:3000/homenew
-http://127.0.0.1:3000/pricingnew           (click the monthly/annual toggle)
-http://127.0.0.1:3000/integrationsnew      (search and filter)
-http://127.0.0.1:3000/integrationsnew/contentful
-http://127.0.0.1:3000/careersnew           (filter the jobs)
-http://127.0.0.1:3000/careersnew/senior-backend-engineer
-http://127.0.0.1:3000/resourcesnew         (filter articles, try the newsletter preview)
-http://127.0.0.1:3000/resourcesnew/state-of-upload-infrastructure-2026
-http://127.0.0.1:3000/changelognew
-http://127.0.0.1:3000/aboutnew
-http://127.0.0.1:3000/contact-salesnew
-http://127.0.0.1:3000/loginnew
-http://127.0.0.1:3000/signupnew
-http://127.0.0.1:3000/privacypolicynew
-http://127.0.0.1:3000/termsnew
-http://127.0.0.1:3000/cookiesnew
-http://127.0.0.1:3000/404new
-http://127.0.0.1:3000/nonlinearnew         (tabs and FAQ should open and close)
-```
-
-Also open the **old** pages to make sure they were not broken: `/`, `/pricing`, `/login`, `/signup`, `/dashboard`, `/docs`, `/features`.
+Check the legitimate pages, including `/`, `/pricing`, `/docs`, `/features`, `/how-it-works`, `/about`, `/contact`, `/terms`, `/privacy`, `/login`, `/signup`, and `/dashboard`. Confirm removed experimental URLs are not production routes. `/figmadesign` is blocked in production and available in development.
 
 ### Step 3 — Run the automatic checks
 

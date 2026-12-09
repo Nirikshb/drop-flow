@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
-import { ASSET_RESPONSE_CODE, CodeBlock, SDK_PREVIEW_CODE } from "@/components/marketing/CodeBlock";
+import { CodeBlock, SDK_PREVIEW_CODE } from "@/components/marketing/CodeBlock";
 import { CapabilitiesGrid } from "@/components/marketing/CapabilitiesGrid";
 import { Footer } from "@/components/marketing/Footer";
 import { Hero } from "@/components/marketing/Hero";
@@ -54,11 +54,6 @@ export default function HomePage() {
                 code={SDK_PREVIEW_CODE}
                 filename="upload.ts"
                 language="typescript"
-              />
-              <CodeBlock
-                code={ASSET_RESPONSE_CODE}
-                filename="asset.json"
-                language="json"
               />
             </div>
           </div>
