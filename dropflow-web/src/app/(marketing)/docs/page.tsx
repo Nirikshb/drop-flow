@@ -22,26 +22,29 @@ const dropflow = new Dropflow({
 });
 
 const asset = await dropflow.upload(file, {
-  onProgress: (percent) => setProgress(percent),
+  onProgress: (progress) => setProgress(progress.percentage),
 });
 
 console.log(asset.url);`;
 
-const sdkCode = `const dropflow = new Dropflow({ publicKey: "df_pub_..." });
+const sdkCode = `const dropflow = new Dropflow({ publicKey: "df_public_..." });
 
 // Upload a single file with progress and cancellation
 const controller = new AbortController();
 const asset = await dropflow.upload(file, {
   signal: controller.signal,
-  onProgress: (p) => setProgress(p),
+  onProgress: ({ percentage }) => setProgress(percentage),
 });
+console.log(asset);`;
+
+const serverAssetCode = `// SERVER ONLY. Never expose a df_secret_ key in browser code.
+import { Dropflow } from "@dropflow/sdk";
+
+const dropflow = new Dropflow({ publicKey: serverSideSecretKey });
 
 // Browse and remove assets
-const { items, nextCursor } = await dropflow.assets.list({ limit: 50 });
-await dropflow.assets.remove(items[0].id);
-
-// Read current usage
-const usage = await dropflow.usage.summary();`;
+const { data, nextCursor, hasMore } = await dropflow.listAssets({ limit: 50 });
+if (data[0]) await dropflow.deleteAsset(data[0].id);`;
 
 const apiCode = `const API_URL =
   process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:3001";
@@ -51,7 +54,7 @@ const response = await fetch(API_URL + "/auth/me", {
   headers: { "Content-Type": "application/json" },
 });
 
-const { user } = await response.json();`;
+const user = await response.json();`;
 
 const curlCode = `curl -X POST "http://127.0.0.1:3001/auth/login" \\
   -H "Content-Type: application/json" \\
@@ -81,9 +84,10 @@ export default function DocsPage() {
             </h1>
             <p className="mt-5 max-w-2xl text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg">
               Start with the quickstart, then use the SDK and API reference as
-              needed. This documentation describes the intended integration
-              surface; the frontend you are viewing does not call the upload
-              backend.
+              needed. The marketing pages explain the product; the dashboard
+              integrates with the API; @dropflow/sdk provides developer-facing
+              upload and asset-management for your app. Not every marketing
+              page itself performs uploads.
             </p>
             <div className="mt-7 flex flex-wrap gap-2">
               <Button render={<Link href="#quickstart" />}>
@@ -136,8 +140,9 @@ export default function DocsPage() {
             </h2>
             <p className="mt-4 leading-relaxed text-muted-foreground">
               Install the SDK, create a project in the dashboard, and pass its
-              public key to the client. The public key is safe for browser code;
-              keep the private key on your server.
+              public key to the client. A <code>df_public_…</code> key is safe
+              for permitted browser uploads; keep any <code>df_secret_…</code>
+              privileged server-side key on your server.
             </p>
             <div className="mt-6">
               <CodeBlock
@@ -146,6 +151,19 @@ export default function DocsPage() {
                 language="typescript"
               />
             </div>
+            <p className="mt-4 text-sm text-muted-foreground">
+              <code className="rounded border bg-muted/50 px-1.5 py-0.5 font-mono text-xs">
+                NEXT_PUBLIC_DROPFLOW_KEY
+              </code>{" "}
+              is an application-defined environment variable, not one read
+              automatically by @dropflow/sdk; your app passes its value as{" "}
+              <code className="rounded border bg-muted/50 px-1.5 py-0.5 font-mono text-xs">
+                publicKey
+              </code>
+              . Because <code>NEXT_PUBLIC_</code> variables are browser-exposed,
+              put only a <code>df_public_…</code> project key there. Never expose
+              a <code>df_secret_…</code> key in client-side code.
+            </p>
             <p className="mt-4 text-sm text-muted-foreground">
               Need the surrounding steps?{" "}
               <Link
@@ -169,8 +187,9 @@ export default function DocsPage() {
               SDK reference
             </h2>
             <p className="mt-4 leading-relaxed text-muted-foreground">
-              The client exposes uploads, asset management and usage through a
-              small, typed surface. Every method returns a promise.
+              The client exposes uploads and asset management through a small,
+              typed surface. Every method returns a promise. Asset listing,
+              reading and deletion require privileged server-side authentication.
             </p>
             <div className="mt-6 overflow-x-auto rounded-lg border">
               <table className="w-full min-w-[520px] text-sm">
@@ -185,9 +204,9 @@ export default function DocsPage() {
                   {[
                     ["new Dropflow({ publicKey })", "Create a client bound to one project."],
                     ["dropflow.upload(file, options)", "Upload a File or Blob; options include onProgress and signal."],
-                    ["dropflow.assets.list(options)", "List assets with filters and a cursor."],
-                    ["dropflow.assets.remove(id)", "Remove an asset by ID."],
-                    ["dropflow.usage.summary()", "Read storage, upload and request totals."],
+                    ["dropflow.listAssets(options)", "Server-side only. List assets; returns { data, nextCursor, hasMore }."],
+                    ["dropflow.getAsset(id)", "Server-side only. Read one asset."],
+                    ["dropflow.deleteAsset(id)", "Server-side only. Remove an asset by ID."],
                   ].map(([method, description]) => (
                     <tr key={method}>
                       <td className="px-4 py-3 font-mono text-xs">{method}</td>
@@ -197,8 +216,9 @@ export default function DocsPage() {
                 </tbody>
               </table>
             </div>
-            <div className="mt-6">
+            <div className="mt-6 space-y-4">
               <CodeBlock code={sdkCode} filename="reference.ts" language="typescript" />
+              <CodeBlock code={serverAssetCode} filename="server/assets.ts" language="typescript" />
             </div>
           </section>
 
@@ -258,8 +278,9 @@ export default function DocsPage() {
               </table>
             </div>
             <p className="mt-4 text-xs text-muted-foreground">
-              Upload and asset endpoints are part of the intended API surface,
-              but this frontend does not implement them.
+              Usage is available through authenticated dashboard endpoints, not
+              @dropflow/sdk or @dropflow/react: GET /projects/:id/usage and
+              GET /projects/:id/activity.
             </p>
           </section>
 
@@ -268,10 +289,19 @@ export default function DocsPage() {
               Errors
             </h2>
             <p className="mt-4 leading-relaxed text-muted-foreground">
-              API failures are surfaced as an <code className="font-mono text-xs">ApiError</code>{" "}
-              carrying a message, HTTP status and machine-readable code. Network
-              failures are reported separately so a dropped connection is not
-              mistaken for a validation error.
+              @dropflow/sdk throws <code className="font-mono text-xs">DropflowError</code>{" "}
+              with stable <code className="font-mono text-xs">code</code>,{" "}
+              <code className="font-mono text-xs">status</code> (when provided),
+              and <code className="font-mono text-xs">retryable</code>. Typed
+              subclasses include <code className="font-mono text-xs">AuthenticationError</code>,{" "}
+              <code className="font-mono text-xs">ValidationError</code>,{" "}
+              <code className="font-mono text-xs">QuotaExceededError</code>,{" "}
+              <code className="font-mono text-xs">UploadCancelledError</code>,{" "}
+              <code className="font-mono text-xs">NetworkError</code>,{" "}
+              <code className="font-mono text-xs">StorageError</code>,{" "}
+              <code className="font-mono text-xs">NotFoundError</code>. Network
+              failures are separate so a dropped connection is not mistaken for a
+              validation error.
             </p>
             <p className="mt-4 text-sm text-muted-foreground">
               On authentication screens, a real response is required before any
