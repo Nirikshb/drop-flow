@@ -9,10 +9,11 @@ Base URL (local): `http://127.0.0.1:3001`. No global prefix. JSON bodies. Timest
 - Dashboard auth: `df_session` httpOnly cookie (`credentials: include`).
 - Developer auth: `Authorization: Bearer df_public_…` or `df_secret_…`. **The two key types are not interchangeable:**
   - `df_public_…` is a publishable identifier. It may only initialize, start, complete and fail uploads for its own project. It cannot read, list or delete assets, and cannot manage projects or keys.
-  - `df_secret_…` is for privileged server-side operations. It may do everything the public key can, plus list/read/delete assets and manage projects.
+  - `df_secret_…` is for privileged server-side operations. It may do everything the public key can, plus list/read/delete assets for its own project. It cannot manage projects or API keys.
+  - Project management requires dashboard session authentication. API-key management also requires dashboard session authentication, with the applicable organization-role checks. A secret API key does not grant project or API-key management permissions.
   - This is a deliberate change from earlier builds, where a public key authorized asset listing and deletion.
 - Errors: `{ statusCode, code, message, path, details? }`.
-- Lists: `{ data, nextCursor, hasMore }`.
+- Paginated lists (`GET /v1/assets`): `{ data, nextCursor, hasMore }`. Other list endpoints return arrays or other documented shapes; not every list uses this structure.
 - Rate limits: 120 requests/minute per client globally, plus per-route limits — register 5/min, login 10/min, forgot/reset password 5/min, upload init 30/min. `GET /health` is not throttled.
 - CORS: the dashboard origin is allowed with credentials. Customer origins listed in a project's `allowedOrigins` are allowed **without** credentials, and only on `/v1/uploads*`.
 - Validation: DTOs reject unknown fields centrally.
@@ -31,7 +32,7 @@ Base URL (local): `http://127.0.0.1:3001`. No global prefix. JSON bodies. Timest
 | POST | `/auth/logout` | Revokes session |
 | POST | `/auth/verify-email` | HMAC token, single use |
 | GET | `/auth/verify-email?token=` | Redirects to frontend |
-| POST | `/auth/forgot-password` | Always 202-style success, no enumeration |
+| POST | `/auth/forgot-password` | HTTP `201 Created`; `{ success: true }`; no account enumeration |
 | POST | `/auth/reset-password` | Invalidates all sessions |
 | GET | `/auth/me` | Current user |
 | PATCH | `/auth/profile` | Name/email |
@@ -56,7 +57,7 @@ Base URL (local): `http://127.0.0.1:3001`. No global prefix. JSON bodies. Timest
 | POST | `/v1/uploads/:id/start` | public or secret | pending → uploading |
 | POST | `/v1/uploads/:id/complete` | public or secret | Verifies object exists + size + type; idempotent; returns the asset with a signed download URL |
 | POST | `/v1/uploads/:id/fail` | public or secret | Marks failed and deletes the stored object |
-| GET | `/v1/assets` | **secret** or session | `projectId`, `search`, `mimeType`, `sort`, `limit`, `offset` |
+| GET | `/v1/assets` | **secret** or session | `projectId`, `search`, `mimeType`, `sort`, `limit`, `offset`; returns `{ data, nextCursor, hasMore }` |
 | GET | `/v1/assets/:id` | **secret** or session | Project-isolated |
 | DELETE | `/v1/assets/:id` | **secret** or session | Soft delete + storage removal + usage event |
 
