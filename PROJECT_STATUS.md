@@ -31,7 +31,7 @@ _Living document. Updated after each milestone. Git is out of scope by instructi
 - `@dropflow/react`: `useDropflow`, `useUpload`, `useDropzone` and three optional components — thin layer over the SDK.
 
 ### Database
-- Two TypeORM migrations (initial schema + account deletion flag). Explicit indexes, unique constraints, FKs with deliberate RESTRICT/CASCADE/SET NULL behaviour. No auto-synchronize.
+- Four TypeORM migrations (initial schema, account deletion flag, production hardening, organization storage connections). Explicit indexes, unique constraints, FKs with deliberate RESTRICT/CASCADE/SET NULL behaviour. No auto-synchronize.
 
 ## Files created / modified (high level)
 - `dropflow-web/src/app/(marketing)`, `(auth)`, `(dashboard)`; `src/components/{marketing,auth,dashboard,ui}`; `src/services/{index,auth,types}`; `src/types`, `src/mock` (isolated, unused by production services).
@@ -47,11 +47,11 @@ _Living document. Updated after each milestone. Git is out of scope by instructi
 - React package: React 19 peer, tsup, local `file:` dependency on SDK.
 
 ## Database changes
-- Migrations applied: `InitialSchema1763472000000`, `AccountDeletion1763481000000`.
+- Migration files: `InitialSchema1763472000000`, `AccountDeletion1763481000000`, `ProductionHardening1763489000000`, `OrganizationStorageConnections1763493000000`. Applied state is not verified here.
 - Demo data seeded via the real API (`test/seed-dev.mjs`): demo user `demo@dropflow.dev` / `demo12345`, two projects, keys, 10 assets.
 
 ## Tests executed & verification results
-- API unit tests: **7 passed**.
+- API unit tests: **15 spec files / 92 test declarations** (92 passed in the current `npx vitest run`).
 - API integration smoke: **19/19 passed** (auth, keys, signed upload, object verification, idempotency, usage, deletion).
 - Authorization checks: **7/7 passed** (cross-org isolation, invalid key, disabled project).
 - SDK unit tests: **6 passed**; built-package consumer check: **passed** against live API.

@@ -26,11 +26,19 @@ pnpm lint
 
 ## Environment
 
-Copy `.env.example` to `.env`. The committed `.env` in this workspace points at the isolated local dev cluster (port 5434) and is gitignored. Required values are validated at startup; invalid config aborts bootstrap. See [`../project-docs/ENVIRONMENT.md`](../project-docs/ENVIRONMENT.md).
+Copy the tracked `.env.example` to a local `.env`. `.env` is local and gitignored; it is not committed. Required values are validated at startup; invalid config aborts bootstrap. See [`../project-docs/ENVIRONMENT.md`](../project-docs/ENVIRONMENT.md).
 
 ## Implemented now
 
 - `GET /` — service info
 - `GET /health` — liveness + real PostgreSQL ping
+- Auth: register/login/logout with cookie sessions, profile, session listing/revocation, email-verification and password-reset token flows (no email provider configured), account-deletion request
+- Organizations: create/list/get/update, members and roles, ownership transfer
+- Projects and per-project API keys (public/secret; create/list/revoke/rotate)
+- Uploads and assets under `/v1`: signed upload init/start/complete/fail, project-isolated asset list/get/delete
+- Usage: project usage and activity
+- Storage: Cloudflare R2 (S3) adapter plus a local signed-URL adapter; organization storage-connection management (create/test/activate/update/disconnect/delete)
+- Admin: internal admin overview and reporting endpoints
+- Global validation, throttling, CORS and structured error handling
 
-Auth, organizations, projects, keys, uploads, assets and usage arrive in Phases 2–3. See [`../project-docs/API_CONTRACT.md`](../project-docs/API_CONTRACT.md).
+See [`../project-docs/API_CONTRACT.md`](../project-docs/API_CONTRACT.md) for endpoint details.
