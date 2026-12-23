@@ -26,6 +26,14 @@ export default function LoginPage() {
           <p className="mt-1">Run <code className="font-mono">node test/seed-dev.mjs</code> in dropflow-api to create it.</p>
         </div>
       )}
+      <p className="mt-4 text-center text-sm">
+        <Link
+          href="/forgot-password"
+          className="rounded text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+        >
+          Forgot your password?
+        </Link>
+      </p>
       <p className="mt-6 text-center text-sm text-muted-foreground">
         New to Dropflow?{" "}
         <Link

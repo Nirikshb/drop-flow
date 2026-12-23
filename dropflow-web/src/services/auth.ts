@@ -63,6 +63,24 @@ export const authService = {
       body: JSON.stringify(input),
     });
   },
+  forgotPassword(email: string) {
+    return request<{ success: boolean }>("/auth/forgot-password", {
+      method: "POST",
+      body: JSON.stringify({ email }),
+    });
+  },
+  resetPassword(input: { token: string; password: string }) {
+    return request<{ success: boolean }>("/auth/reset-password", {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
+  },
+  verifyEmail(token: string) {
+    return request<{ verified: boolean }>("/auth/verify-email", {
+      method: "POST",
+      body: JSON.stringify({ token }),
+    });
+  },
   logout() {
     return request<{ success: boolean }>("/auth/logout", { method: "POST" });
   },
