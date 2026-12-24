@@ -17,6 +17,9 @@
 | `R2_BUCKET_NAME` | Phase 3 | — | Private bucket name |
 | `R2_ENDPOINT` | Phase 3 | — | `https://<account>.r2.cloudflarestorage.com` |
 | `R2_PUBLIC_BASE_URL` | Phase 3 | — | Optional public delivery domain |
+| `BREVO_API_KEY` | production only | — | Brevo transactional email API key. Without it, development logs verification/reset links instead of sending email |
+| `EMAIL_FROM_ADDRESS` | production only | — | Verified sender address for transactional email |
+| `EMAIL_FROM_NAME` | no | `Dropflow` | Sender display name for transactional email |
 | `LOG_LEVEL` | no | `log` | Structured log verbosity |
 | `ADMIN_SECRET` | production | dev-only value in `.env` | Internal admin `x-admin-key` (min 16 chars) |
 

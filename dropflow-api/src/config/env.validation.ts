@@ -42,6 +42,12 @@ export const envSchema = z
     R2_ENDPOINT: z.string().url().optional(),
     R2_PUBLIC_BASE_URL: z.string().url().optional(),
 
+    // Transactional email via Brevo. Required in production; without a key,
+    // development logs verification/reset links instead of sending email.
+    BREVO_API_KEY: z.string().min(1).optional(),
+    EMAIL_FROM_ADDRESS: z.email().optional(),
+    EMAIL_FROM_NAME: z.string().min(1).max(100).default('Dropflow'),
+
     LOG_LEVEL: z.enum(['error', 'warn', 'log', 'debug', 'verbose']).default('log'),
 
     // Internal admin surface. Never expose this value to customers.
@@ -53,6 +59,20 @@ export const envSchema = z
         code: 'custom',
         path: ['SESSION_SECRET'],
         message: 'SESSION_SECRET is required in production (min 32 characters)',
+      });
+    }
+    if (env.NODE_ENV === 'production' && !env.BREVO_API_KEY) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['BREVO_API_KEY'],
+        message: 'BREVO_API_KEY is required in production for transactional email',
+      });
+    }
+    if (env.NODE_ENV === 'production' && !env.EMAIL_FROM_ADDRESS) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['EMAIL_FROM_ADDRESS'],
+        message: 'EMAIL_FROM_ADDRESS is required in production for transactional email',
       });
     }
     if (env.NODE_ENV === 'production' && !env.STORAGE_ENCRYPTION_KEY) {
